@@ -42,6 +42,10 @@ def is_valid(evidence: Evidence, repo: RepoSnapshot) -> bool:
         return bool(quote) and any(
             c.sha == evidence.path and quote in _normalize(c.message) for c in repo.commits
         )
+    if evidence.kind is EvidenceKind.RELEASE:
+        return bool(quote) and any(
+            r.tag == evidence.path and quote in _normalize(r.notes) for r in repo.releases
+        )
     if evidence.path not in repo.files:
         return False
     content = repo.files[evidence.path]

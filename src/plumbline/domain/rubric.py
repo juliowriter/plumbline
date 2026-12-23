@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from plumbline.domain import selection
+from plumbline.domain import docs, selection
 from plumbline.domain.models import Category, RepoSnapshot
 
 
@@ -115,7 +115,11 @@ def _any(repo: RepoSnapshot, test: Callable[[str], object]) -> bool:
 
 
 def _has_docs(repo: RepoSnapshot) -> bool:
-    return any(_any(repo, p.search) for p in (selection.DOC, selection.AI_DOC, selection.README))
+    known = set(docs.documents(repo))
+    return _any(
+        repo,
+        lambda p: p in known or selection.AI_DOC.search(p) or selection.README.search(p),
+    )
 
 
 _MATERIAL: dict[str, Callable[[RepoSnapshot], bool]] = {
@@ -127,7 +131,7 @@ _MATERIAL: dict[str, Callable[[RepoSnapshot], bool]] = {
     "deploy_quality": lambda r: _any(
         r, lambda p: selection.DEPLOY_SCRIPT.search(p) or selection.WORKFLOW.search(p)
     ),
-    "history_quality": lambda r: _any(r, selection.NOTES.search) or bool(r.commits),
+    "history_quality": lambda r: _any(r, selection.NOTES.search) or bool(r.commits or r.releases),
 }
 
 

@@ -57,7 +57,10 @@ def cite(e: Evidence) -> str:
         return f"{code(e.path)} (contents not read)"
     if e.kind is EvidenceKind.REDACTED:
         return f"{code(f'{e.path}:{e.line}')} (value hidden)"
-    where = f"commit {e.path[:10]}" if e.kind is EvidenceKind.COMMIT else f"{e.path}:{e.line}"
+    where = {
+        EvidenceKind.COMMIT: f"commit {e.path[:10]}",
+        EvidenceKind.RELEASE: f"release {e.path}",
+    }.get(e.kind, f"{e.path}:{e.line}")
     return f"{code(where)} {code(e.quote[:240])}" if e.quote else code(where)
 
 

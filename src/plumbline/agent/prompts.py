@@ -1,12 +1,15 @@
 """Prompts and the shapes of the answers. Repository text always goes in as JSON data."""
 
 import json
+import re
+from dataclasses import replace
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from plumbline.domain import docs
 from plumbline.domain.chunking import Chunk
-from plumbline.domain.models import Category, CheckResult, Commit
+from plumbline.domain.models import Category, CheckResult, Commit, Release, RepoSnapshot
 from plumbline.domain.rubric import Criterion
 from plumbline.retrieval.base import Query
 
@@ -16,7 +19,10 @@ SOURCE = r"\.(py|tsx?|jsx?|mjs|php|rb|go|rs|java|kt|cs|jsp|vue|svelte)$"
 MANIFESTS = r"(package|composer)\.json$|pyproject\.toml$|requirements|go\.mod$|Makefile$"
 TESTS = r"(^|/)(tests?|__tests__|specs?)/|[._](test|spec)\.|_test\.|(^|/)test_"
 DEPLOY = r"deploy|\.github/workflows/|smoke|health"
-NOTES = r"decision|adr|bugs?\.md|changelog|issues|history|key_facts"
+NOTES = (
+    r"(decision|adrs?/|rfcs?/|bugs?|change|release|issues|history|incident|mortem|lessons|key_facts)"
+    r".*\.(md|mdx|rst|adoc|txt)$|CHANGELOG$"
+)
 
 QUERIES: dict[Category, list[Query]] = {
     Category.PROJECT_RULES: [
@@ -63,7 +69,7 @@ highest level that is fully met.
 Findings
 - For each criterion, give one to three findings that explain the rating. Fewer strong ones are \
 better than many weak ones.
-- Copy "path" exactly as given. For a commit, use its "path" value.
+- Copy "path" exactly as given. For a commit or release, use its "path" value.
 - Copy "quote" character for character from that file: one line or part of a line, at least 8 \
 characters. Don't shorten it with dots or fix mistakes in it. Code checks each quote, and a \
 finding whose quote isn't found is thrown away.
@@ -118,12 +124,25 @@ class Synthesis(BaseModel):
     fixes: list[FixOut]
 
 
+def queries(category: Category, repo: RepoSnapshot) -> list[Query]:
+    """The category's searches, extended to wherever this repository keeps its documents."""
+    found = [p for p in docs.documents(repo) if p in repo.files]
+    if not found:
+        return QUERIES[category]
+    exact = "|^(" + "|".join(re.escape(p) for p in found) + ")$"
+    return [
+        replace(q, paths=q.paths + exact) if q.paths in (DOCS, NOTES) else q
+        for q in QUERIES[category]
+    ]
+
+
 def assess_prompt(
     criteria: list[Criterion],
     facts: list[CheckResult],
     guides: list[Chunk],
     chunks: list[Chunk],
     commits: tuple[Commit, ...],
+    releases: tuple[Release, ...],
     rejected: list[str],
 ) -> str:
     message: dict = {
@@ -139,6 +158,7 @@ def assess_prompt(
     message["repository"] = {
         "files": [{"path": c.path, "from_line": c.start_line, "text": c.text} for c in chunks],
         "commits": [{"path": f"commit:{c.sha[:10]}", "message": c.message[:500]} for c in commits],
+        "releases": [{"path": f"release:{r.tag}", "text": r.notes[:1500]} for r in releases],
     }
     return json.dumps(message, ensure_ascii=False)
 

@@ -8,7 +8,7 @@ from urllib.parse import quote
 
 import httpx
 
-from plumbline.domain.models import Commit, RepoSnapshot
+from plumbline.domain.models import Commit, Release, RepoSnapshot
 from plumbline.domain.selection import Limits, select_files
 
 API = "https://api.github.com"
@@ -92,6 +92,7 @@ class GitHubReader:
         def fetch(path: str) -> str | None:
             return self._content(name, sha, path, blobs[path]["sha"])
 
+        releases = self._json(f"/repos/{name}/releases?per_page=30")
         with ThreadPoolExecutor(max_workers=8) as pool:
             texts = dict(zip(chosen, pool.map(fetch, chosen), strict=True))
         return RepoSnapshot(
@@ -101,6 +102,9 @@ class GitHubReader:
             paths=tuple(blobs),
             files={p: t for p, t in texts.items() if t is not None},
             commits=head.commits,
+            releases=tuple(
+                Release(r["tag_name"], r.get("body") or "") for r in releases if not r.get("draft")
+            ),
             tree_truncated=bool(tree.get("truncated")),
             unread=tuple(unread + [p for p, t in texts.items() if t is None]),
         )

@@ -20,6 +20,9 @@ def handler(private=False, blobs=None):
             return httpx.Response(200, json={"full_name": "o/r", "private": private})
         if path.endswith("/commits"):
             return httpx.Response(200, json=[{"sha": SHA, "commit": {"message": "Add it"}}])
+        if path.endswith("/releases"):
+            notes = [{"tag_name": "v1", "body": "Adds login"}, {"tag_name": "v2", "draft": True}]
+            return httpx.Response(200, json=notes)
         if "/git/trees/" in path:
             tree = [
                 {"path": p, "type": "blob", "mode": "100644", "size": len(b), "sha": p}
@@ -41,6 +44,7 @@ def test_reads_text_and_skips_binaries_and_symlinks(token):
         r = reader.read("https://github.com/o/r")
     assert r.files == {"README.md": "# Hi"}
     assert r.unread == ("logo.py",)
+    assert [(x.tag, x.notes) for x in r.releases] == [("v1", "Adds login")]
     assert "CLAUDE.md" not in r.paths
 
 

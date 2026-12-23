@@ -16,7 +16,7 @@ MD_LINK = re.compile(r"\]\(([^)\s#]+)(?:#[^)]*)?\)")
 DOC_PATH = re.compile(
     r"`((?:docs?|documentation|wiki|\.github|\.claude/(?:skills|rules)|\.cursor/rules)/[\w./-]*)`"
 )
-INDEX_STEPS = ((1, 4), (0.75, 3), (0.5, 2), (0.01, 1))
+INDEX_STEPS = ((0.9, 4), (0.7, 3), (0.4, 2), (0.01, 1))
 EXTERNAL_MAX = 2  # documents outside the repository can't be read, so credit stays partial
 COMMAND_KINDS = {
     "test": re.compile(r"\b(test|pytest|vitest|phpunit)\b", re.I),
@@ -51,8 +51,14 @@ DEPENDENCY_FILES = {
 READS_ENV = re.compile(r"process\.env|os\.environ|os\.getenv|\bgetenv\(|\benv\(['\"]|BaseSettings")
 SMOKE = re.compile(r"smoke|health", re.I)
 ROLLBACK = re.compile(r"roll(ing|s|ed)?[-_ ]?back", re.I)
-DECISIONS = re.compile(r"(^|/)decisions?\.md$|(^|/)adrs?/.+\.md$", re.I)
-CHANGES = re.compile(r"(^|/)(bugs?|changelog|history|releases)\.md$", re.I)
+DECISION_HEADING = re.compile(
+    r"\b(decisions?|decision log|design choices|rationale|trade-?offs)\s*$", re.I
+)
+CHANGE_HEADING = re.compile(
+    r"\b(bug log|fixed bugs|bugs? (and|&) lessons|change ?log|release notes|what's new"
+    r"|lessons learned|post-?mortems?|past incidents)\s*$",
+    re.I,
+)
 VAGUE_COMMIT = re.compile(
     r"^(wip|fix(es|ed)?|updates?|changes?|test|misc|stuff|commit|save|\.+|-+)[\s.!]*$", re.I
 )
@@ -173,6 +179,7 @@ def rules_navigation(repo: RepoSnapshot) -> CheckResult:
     path, text = _rules_text(repo)
     base = posixpath.dirname(path)
     targets = {t for t in DOC_PATH.findall(text) if "*" not in t}
+    targets |= _document_paths(repo, text)
     targets |= {
         posixpath.normpath(posixpath.join(base, unquote(t)))
         for t in MD_LINK.findall(text)
@@ -191,7 +198,8 @@ def rules_navigation(repo: RepoSnapshot) -> CheckResult:
             "The rules don't point to any project documentation",
             (absence(path or "rules file"),),
         )
-    evidence = line_evidence(path, text, re.compile(DOC_PATH.pattern + r"|\]\("))
+    shown = "|".join(re.escape(t) for t in sorted(targets))
+    evidence = line_evidence(path, text, re.compile(rf"{shown}|\]\("))
     return CheckResult(
         "rules_navigation",
         Category.PROJECT_RULES,
@@ -199,6 +207,17 @@ def rules_navigation(repo: RepoSnapshot) -> CheckResult:
         f"{len(good)} of {len(targets)} documentation paths in the rules exist",
         (evidence,) if evidence else (absence(path),),
     )
+
+
+def _document_paths(repo: RepoSnapshot, text: str) -> set[str]:
+    """Paths of documents and their folders in backticks, whatever the folders are called."""
+    homes = {posixpath.dirname(p) for p in docs.documents(repo)} - {""}
+    found: set[str] = set()
+    for name in re.findall(r"`([\w.@-]+(?:/[\w.@-]*)*)`", text):
+        page = selection.PROSE.search(name) and ("/" in name or name in repo.paths)
+        if page or name.rstrip("/") in homes:
+            found.add(name)
+    return found - {p for p in found if selection.RULES_FILE.search(p)}
 
 
 def _other_navigation(repo: RepoSnapshot, rules_path: str) -> tuple[int, str, Evidence] | None:
@@ -271,7 +290,7 @@ def _external(repo: RepoSnapshot) -> tuple[int, Evidence] | None:
 
 
 def docs_folder(repo: RepoSnapshot) -> CheckResult:
-    found = [p for p in docs.documents(repo) if not docs.is_index(p)]
+    found = docs.pages(repo)
     found += docs.ai_documents(repo, _rules_text(repo)[0])
     score = _ladder(len(found), ((10, 4), (5, 3), (2, 2), (1, 1)))
     summary = f"{len(found)} documents in the repository"
@@ -286,7 +305,7 @@ def docs_folder(repo: RepoSnapshot) -> CheckResult:
         Category.DOCUMENTATION,
         score,
         summary,
-        evidence or (absence("docs/", "documentation/", "wiki/", ".claude/skills/"),),
+        evidence or (absence("docs folders", "pages about this repository", ".claude/skills/"),),
     )
 
 
@@ -294,30 +313,15 @@ def docs_index(repo: RepoSnapshot) -> CheckResult:
     """Can an AI find the right page without reading everything? The best way counts."""
     rules_path, _ = _rules_text(repo)
     options: list[tuple[int, str, tuple[Evidence, ...]]] = []
-    if pages := docs.documents(repo):
-        folders = {posixpath.dirname(p) for p in pages}
-        folders = {f for f in folders if "/" in f and not f.endswith("project_notes")} or folders
-        indexes = [p for p in pages if selection.INDEX.search(p)]
-        indexed = {posixpath.dirname(p) for p in indexes} & folders
+    reached, total, guides = docs.findable(repo, rules_path)
+    if total:
         options.append(
             (
-                _ladder(len(indexed) / len(folders), INDEX_STEPS),
-                f"{len(indexed)} of {len(folders)} docs folders have an index",
-                tuple(_exists(repo, p) for p in indexes[:2]),
+                _ladder(reached / total, INDEX_STEPS),
+                f"{reached} of {total} documents can be found through an index, list or skill",
+                tuple(_exists(repo, p) for p in guides[:2]),
             )
         )
-        menu, share = docs.best_menu(repo, rules_path)
-        if menu:
-            options.append(
-                (
-                    _ladder(share, INDEX_STEPS),
-                    f"{menu} lists {share:.0%} of the documents",
-                    (_exists(repo, menu),),
-                )
-            )
-    elif found := docs.ai_documents(repo, rules_path):
-        summary = f"{len(found)} skills or folder rules, which AI tools load when they apply"
-        options.append((4, summary, tuple(_exists(repo, p) for p in found[:2])))
     tool = docs.search_tool(repo, rules_path)
     if tool and not tool.external:
         summary = "The rules tell the AI to use a documentation search"
@@ -574,38 +578,49 @@ def no_secrets(repo: RepoSnapshot) -> CheckResult:
 # --- Change history ----------------------------------------------------------
 
 
-def _entries(text: str) -> int:
-    """Log entries, whether they are written as sections, bullets or table rows."""
-    sections = len(re.findall(r"^#{2,4}\s", text, re.M))
-    bullets = len(re.findall(r"^[-*]\s", text, re.M))
-    rows = len(re.findall(r"^\|(?![\s:|-]+$)", text, re.M)) - len(
-        re.findall(r"^\|[\s:|-]+$", text, re.M)
-    )
-    return max(1, sections, bullets, rows)
-
-
-def _log_check(
-    repo: RepoSnapshot, check_id: str, pattern: re.Pattern[str], label: str, looked: tuple[str, ...]
-) -> CheckResult:
-    paths = [p for p in _own_paths(repo) if pattern.search(p)]
-    if not paths:
-        return CheckResult(check_id, Category.CHANGE_HISTORY, 0, f"No {label}", (absence(*looked),))
-    entries = sum(_entries(repo.files.get(p, "")) for p in paths)
-    return CheckResult(
-        check_id,
-        Category.CHANGE_HISTORY,
-        _ladder(entries, ((5, 4), (3, 3), (1, 2))),
-        f"{label.capitalize()} with about {entries} entries: {paths[0]}",
-        (_exists(repo, paths[0]),),
-    )
+LOG_STEPS = ((5, 4), (3, 3), (1, 2))
 
 
 def decision_log(repo: RepoSnapshot) -> CheckResult:
-    return _log_check(repo, "decision_log", DECISIONS, "decision log", ("decisions.md", "adr/"))
+    count, evidence = docs.log(
+        repo, selection.DECISION_LOG, selection.DECISION_FOLDER, DECISION_HEADING, records=True
+    )
+    if not count:
+        looked = absence("decision logs", "adr/", "rfcs/", "decision sections in the documents")
+        return CheckResult(
+            "decision_log", Category.CHANGE_HISTORY, 0, "No record of decisions", (looked,)
+        )
+    return CheckResult(
+        "decision_log",
+        Category.CHANGE_HISTORY,
+        _ladder(count, LOG_STEPS),
+        f"About {count} decisions recorded, starting in {evidence[0].path}",
+        tuple(evidence[:2]),
+    )
 
 
 def change_log(repo: RepoSnapshot) -> CheckResult:
-    return _log_check(repo, "change_log", CHANGES, "bug or change log", ("bugs.md", "CHANGELOG.md"))
+    count, evidence = docs.log(repo, selection.CHANGE_LOG, selection.CHANGE_FOLDER, CHANGE_HEADING)
+    for release in repo.releases:
+        written = [x.strip() for x in release.notes.splitlines() if "Full Changelog" not in x]
+        line = next((x for x in written if len(x) >= 20 and not x.startswith("#")), "")
+        if line:
+            count += 1
+            evidence.append(Evidence(EvidenceKind.RELEASE, release.tag, None, line[:240]))
+    if not count:
+        looked = absence("bug logs", "changelogs", "post-mortems", "GitHub releases")
+        return CheckResult(
+            "change_log", Category.CHANGE_HISTORY, 0, "No bug or change log", (looked,)
+        )
+    first = evidence[0]
+    where = f"release {first.path}" if first.kind is EvidenceKind.RELEASE else first.path
+    return CheckResult(
+        "change_log",
+        Category.CHANGE_HISTORY,
+        _ladder(count, LOG_STEPS),
+        f"About {count} bugs or changes recorded, starting in {where}",
+        tuple(evidence[:2]),
+    )
 
 
 def lockfile(repo: RepoSnapshot) -> CheckResult:

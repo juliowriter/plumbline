@@ -4,6 +4,9 @@ Decisions made after the build brief, newest first. They win over the brief.
 
 ---
 
+## 2026-12-23 — Documents are recognized by content, not by folder name
+A page counts when it is about this repository's own files or the README or rules lead to it. Counting every Markdown file was rejected: one real project has hundreds of help pages for customers. Decision and change logs follow the same idea. Owner's decision.
+
 ## 2026-12-23 — Documentation is judged by result, not format
 Other formats earn full credit when an AI can find the right, current page: site menus, skills, or a search tool that is set up, named in the rules and kept current. Documents only outside the repository earn at most 2 of 4, because they can't be read. Owner's decision.
 

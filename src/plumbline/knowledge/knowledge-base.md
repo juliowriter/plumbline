@@ -19,6 +19,7 @@ This is what the pattern looks like when it is done well:
 
 These are just as good when they cover the same ground:
 
+- Documents in any folder, with any name, as long as something leads to them.
 - A documentation site with a menu, or an `llms.txt` that lists the pages.
 - AI skills, or a rules file in each folder, that load when they apply.
 - A search tool or RAG over the project's documents, when three things are true. It is set up in the repository. The rules tell the AI when to use it. Its index stays current, by itself or through a written step.

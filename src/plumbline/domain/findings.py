@@ -31,6 +31,9 @@ def locate(path: str, quote: str, repo: RepoSnapshot) -> Evidence | None:
         sha = next((c.sha for c in repo.commits if c.sha.startswith(match.group(1))), "")
         evidence = Evidence(EvidenceKind.COMMIT, sha, None, quote)
         return evidence if is_valid(evidence, repo) else None
+    if path.startswith("release:"):
+        evidence = Evidence(EvidenceKind.RELEASE, path.removeprefix("release:"), None, quote)
+        return evidence if is_valid(evidence, repo) else None
     evidence = Evidence(EvidenceKind.FILE, path, None, quote)
     if not is_valid(evidence, repo):
         return None

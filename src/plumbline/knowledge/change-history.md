@@ -12,6 +12,14 @@ An AI sees what the code does, but not why. Without the reasons, it "fixes" thin
 - Commit messages say what changed, and why when it isn't obvious.
 - Dependencies are pinned with a lockfile, so the same code gives the same result later.
 
+## Other ways that work
+
+The place and the name don't matter. These are just as good when they give the reasons:
+
+- One page per decision, such as ADRs or RFCs.
+- A "Decisions" section inside the document about that part of the system.
+- Post-mortems, release notes or GitHub releases that explain what changed and why.
+
 ## Signs of trouble
 
 - Entries without a reason: "Switched to PostgreSQL".

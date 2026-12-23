@@ -188,8 +188,9 @@ def build_graph(tools: Tools):
             criteria,
             [c for c in task["checks"] if c.category is category],
             tools.retriever.guides(" ".join(c.question for c in criteria)),
-            tools.retriever.search(tools.run_id, prompts.QUERIES[category]),
+            tools.retriever.search(tools.run_id, prompts.queries(category, repo)),
             repo.commits[:30] if category is Category.CHANGE_HISTORY else (),
+            repo.releases[:10] if category is Category.CHANGE_HISTORY else (),
             list(task["rejected"]),
         )
         answer, used = _ask(tools, f"assess:{category}", prompts.ASSESS, prompt, prompts.Assessment)

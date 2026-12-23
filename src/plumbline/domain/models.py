@@ -15,6 +15,7 @@ class Category(StrEnum):
 class EvidenceKind(StrEnum):
     FILE = "file"  # path, line and quote
     COMMIT = "commit"  # SHA in `path`, quoted message
+    RELEASE = "release"  # tag in `path`, quoted release notes
     PATH = "path"  # the file exists, but its content was not read
     ABSENCE = "absence"  # nothing found; `searched` says where we looked
     REDACTED = "redacted"  # a secret: path and line only, never the value
@@ -47,6 +48,12 @@ class Commit:
 
 
 @dataclass(frozen=True)
+class Release:
+    tag: str
+    notes: str
+
+
+@dataclass(frozen=True)
 class RepoSnapshot:
     """What was read from a repository at one commit."""
 
@@ -56,5 +63,6 @@ class RepoSnapshot:
     paths: tuple[str, ...]
     files: dict[str, str] = field(repr=False)
     commits: tuple[Commit, ...] = ()
+    releases: tuple[Release, ...] = ()
     tree_truncated: bool = False
     unread: tuple[str, ...] = ()  # selected or relevant, but skipped by a limit

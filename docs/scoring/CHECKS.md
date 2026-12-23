@@ -18,7 +18,7 @@ Every fact check, what earns each score, and the caps. Read before changing `dom
 | Check | Steps |
 |---|---|
 | `readme` | One point each: content, 20 lines, sections, a command example |
-| `docs_folder` | Documents besides indexes, including AI skills and folder rules: 10 or more 4, 5 or more 3, 2 or more 2, one 1. Documents outside the repository: at most 2 |
+| `docs_folder` | Documents besides indexes, wherever they are, including AI skills and folder rules: 10 or more 4, 5 or more 3, 2 or more 2, one 1. Documents outside the repository: at most 2 |
 | `docs_index` | Whether an AI can find the right page. The best way counts; see below |
 | `docs_links` | Share of internal links that work: all 4, 95% 3, 80% 2, 50% 1. Links in code blocks are ignored |
 
@@ -26,11 +26,19 @@ Every fact check, what earns each score, and the caps. Read before changing `dom
 
 | Way | Steps |
 |---|---|
-| An index in each docs folder | Share of folders: all 4, 75% 3, 50% 2, any 1 |
-| One page that lists the documents: main index, rules file, site menu, `llms.txt` | Share of documents, same steps |
-| Only AI skills or folder rules, which load by themselves | 4 |
+| Indexes, menus and lists: an index in the document's folder, or its name in a main index, README, rules file, site menu or `llms.txt`. AI skills and folder rules load by themselves | Share of documents reached: 90% 4, 70% 3, 40% 2, any 1 |
 | A search tool or RAG over documents in the repository | 4 when it is set up, the rules say to use it and its index is kept current; 2 when nothing says how it stays current |
 | Documents outside the repository | 2 when the rules point to them, 1 when only the README does; reported as "not verified" |
+
+### What counts as a document
+
+Places and names are only hints. `domain/docs.py` decides:
+
+- Everything in a folder named `docs`, `documentation` or `wiki`.
+- Any other page that is about this repository: the README or rules link to it, or it names at least two files or folders that exist here.
+- A whole folder when most of its pages that were read qualify.
+
+Blog posts, help pages for customers and prompts don't name the repository's files, so they stay out. So do tests, examples, templates, licenses and security policies.
 
 Text that a framework generated into a rules file doesn't count as a document.
 
@@ -60,9 +68,18 @@ A deploy script counts as a gate only when a failed test stops it: `set -e`, `&&
 
 | Check | Steps |
 |---|---|
-| `decision_log`, `change_log` | Entries (sections, bullets or table rows): 5 or more 4, 3 or more 3, any 2, no file 0 |
+| `decision_log`, `change_log` | Entries: 5 or more 4, 3 or more 3, any 2, none 0 |
 | `lockfile` | 4 with a lockfile, 0 for dependencies without one |
 | `commit_messages` | Share of the last 50 that say what changed: 95% 4, 80% 3, 60% 2, 30% 1 |
+
+Entries are looked for in several places and added up:
+
+| | Decisions | Bugs and changes |
+|---|---|---|
+| A log of its own (sections, bullets, numbers or table rows) | `decisions`, `decision-log`, `rationale` and similar | `bugs`, `changelog`, `history`, `release-notes`, `lessons-learned` and similar |
+| One page per entry | `adr/`, `rfcs/`, `decisions/`, or a page shaped like a decision record | `post-mortems/`, `incidents/`, `bugs/` |
+| A section with two or more entries in any document | "Decisions", "Design choices", "Rationale", "Trade-offs" | "Bug log", "Release notes", "Lessons learned" and similar |
+| GitHub releases | | Releases whose notes say something; the generated comparison link doesn't count |
 
 ## Quality ratings
 
@@ -85,16 +102,21 @@ A rating without confirmed evidence is left out of the average. A criterion with
 |---|---|
 | `file` | Path, line and quote |
 | `commit` | SHA and quoted message |
+| `release` | Tag and quoted release notes |
 | `path` | A file that exists but wasn't read |
 | `absence` | Where we looked |
 | `redacted` | Path and line of a secret, never its value |
 
 ## What is read
 
-At most 150 files, 100 KB per file and 1.5 MB in total. Order: rules and README; workflows, deploy scripts and manifests; env examples and notes; doc indexes; docs; config; then source, spread across folders. Skipped files are listed in `unread`.
+At most 150 files, 100 KB per file and 1.5 MB in total. Order: rules and README; workflows, deploy scripts and manifests; env examples and notes; doc indexes; docs; config; up to 40 other pages; then source, spread across folders. The 30 latest GitHub releases are read too. Skipped files are listed in `unread`.
 
 ## Known blind spots
 
+- A page outside a docs folder that explains the project in general words, without naming a file and without a link to it, is missed.
+- Log sections are recognized by English headings.
+- Documentation written as comments in the code doesn't count in the fact checks yet.
+- A saved report is reused while the commit is the same, even if a release was added since.
 - A documentation search is recognized by its name and by the wording of the rules. Whether its answers are good can't be tested.
 - Outside documents are recognized on common services and the repository's own GitHub wiki only.
 - Secrets are only searched for in the files read at one commit, not in history.
