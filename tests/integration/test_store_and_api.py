@@ -1,5 +1,6 @@
 import os
 from dataclasses import replace
+from unittest.mock import MagicMock
 from uuid import uuid4
 
 import psycopg
@@ -48,7 +49,7 @@ class FakeReader:
         self.error = error
         self.snapshot = replace(repo(GOOD), private=private)
 
-    def head(self, name, *, allow_private=False):
+    def head(self, name, *, allow_private=False, ref=""):
         if self.error:
             raise self.error
         return Head("owner/name", self.snapshot.private, self.snapshot.commits)
@@ -59,11 +60,13 @@ class FakeReader:
 
 @pytest.fixture
 def reviewer(conn, tmp_path):
-    def make(reader=None, model=None):
+    def make(reader=None, model=None, langfuse=None):
         retriever = PostgresRetriever(conn, FakeEmbedder())
         retriever.index_guides()
         reports = DiskReports(str(tmp_path))
-        return Reviewer(conn, reader or FakeReader(), retriever, model or FakeModel(), reports, 1.0)
+        return Reviewer(
+            conn, reader or FakeReader(), retriever, model or FakeModel(), reports, 1.0, langfuse
+        )
 
     return make
 
@@ -160,8 +163,32 @@ def test_search_finds_by_meaning_and_by_word_and_stays_in_its_run(conn):
     assert retriever.search(mine, [Query("'\"; & | ! :* (")]) is not None
 
 
+def test_common_words_do_not_decide_a_search(conn):
+    retriever = PostgresRetriever(conn, FakeEmbedder())
+    run_id = db.start(conn, "o/a")
+    filler = "how the and what is to a of in it for on with this that " * 5
+    retriever.index(run_id, [Chunk("ad.md", 1, filler), Chunk("keys.md", 1, "restore keys")])
+    found = retriever.ranked_files(run_id, Query("how is it that the keys restore", limit=1))
+    assert found == ["keys.md"]
+    assert retriever.search(run_id, [Query("how is the")])  # only common words still works
+
+
 def test_guides_are_loaded_once(conn):
     retriever = PostgresRetriever(conn, FakeEmbedder())
     assert retriever.index_guides()
     assert not retriever.index_guides()
     assert "deploy-safety.md" in {c.path for c in retriever.guides("rollback deploy script", 3)}
+
+
+def test_public_reviews_are_traced_and_private_ones_never(conn, reviewer):
+    client = MagicMock()
+    run_id = db.start(conn, "owner/name")
+    assert reviewer(FakeReader(private=True), langfuse=client).run(
+        run_id, "owner/name", allow_private=True
+    )
+    assert client.mock_calls == []
+    assert reviewer(langfuse=client).run(db.start(conn, "owner/name"), "owner/other")
+    client.start_observation.assert_not_called()  # answered with the saved review
+    conn.execute("DELETE FROM runs")
+    assert reviewer(langfuse=client).run(db.start(conn, "owner/name"), "owner/name")
+    client.start_observation.assert_called_once()

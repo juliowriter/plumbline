@@ -12,3 +12,4 @@ reports/
 tests/__pycache__
 local.mk
 .aws-dev/
+evals/

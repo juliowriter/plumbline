@@ -26,6 +26,8 @@ What each module does and how a review moves through the system. Read before add
 | `knowledge/` | Seven guides on what good looks like, given to the model |
 | `providers/` | Claude and Titan embeddings behind the interfaces in `base.py` |
 | `retrieval/` | `Retriever` interface and hybrid search in PostgreSQL |
+| `evaluation/` | Golden set, hand scoring, runner and metrics; see `docs/evaluation/` |
+| `tracing.py` | Optional Langfuse traces of public reviews |
 | `service.py` | Runs one review: saved report, graph, storage, errors |
 | `github/reader.py` | Validates the address and reads a repository through the API |
 | `store/db.py` | Migrations, run queue and saved reviews |

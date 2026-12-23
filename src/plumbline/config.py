@@ -12,3 +12,8 @@ class Settings(BaseSettings):
     aws_region: str = "us-east-2"
     review_limit_usd: float = 0.50
     reports_dir: str = "reports"
+    langfuse_public_key: str = Field("", validation_alias="LANGFUSE_PUBLIC_KEY")
+    langfuse_secret_key: SecretStr = Field(SecretStr(""), validation_alias="LANGFUSE_SECRET_KEY")
+    langfuse_base_url: str = Field(
+        "https://us.cloud.langfuse.com", validation_alias="LANGFUSE_BASE_URL"
+    )

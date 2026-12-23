@@ -62,12 +62,12 @@ def redact(repo: RepoSnapshot) -> RepoSnapshot:
             else:
                 out.append(line)
         files[path] = "\n".join(out)
-    commits = tuple(replace(c, message=_hide_tokens(c.message)) for c in repo.commits)
-    releases = tuple(replace(r, notes=_hide_tokens(r.notes)) for r in repo.releases)
+    commits = tuple(replace(c, message=hide_tokens(c.message)) for c in repo.commits)
+    releases = tuple(replace(r, notes=hide_tokens(r.notes)) for r in repo.releases)
     return replace(repo, files=files, commits=commits, releases=releases)
 
 
-def _hide_tokens(text: str) -> str:
+def hide_tokens(text: str) -> str:
     for pattern in TOKENS.values():
         text = pattern.sub(HIDDEN, text)
     return text

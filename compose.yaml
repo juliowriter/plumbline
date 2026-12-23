@@ -48,6 +48,9 @@ services:
     environment:
       <<: *env
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-https://us.cloud.langfuse.com}
       PLUMBLINE_REPORTS_DIR: /reports
       AWS_SHARED_CREDENTIALS_FILE: /aws/credentials
     volumes: [reports:/reports, "./.aws-dev:/aws:ro"]

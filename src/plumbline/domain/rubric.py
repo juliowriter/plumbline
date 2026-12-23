@@ -138,3 +138,43 @@ _MATERIAL: dict[str, Callable[[RepoSnapshot], bool]] = {
 def has_material(criterion: Criterion, repo: RepoSnapshot) -> bool:
     """False when there is nothing to rate. The rating is then 0, and no model is asked."""
     return _MATERIAL[criterion.id](repo)
+
+
+# What a whole category looks like at each score. The owner scores the golden set with these.
+CATEGORY_LEVELS: dict[Category, tuple[str, str, str, str, str]] = {
+    Category.PROJECT_RULES: (
+        "No rules file for AI agents",
+        "A rules file with general advice, or one that is out of date",
+        "Some project guidance: part of the stack, commands, conventions and environments",
+        "Most of that guidance, specific to the project, with some known traps or pointers to docs",
+        "All of it, short and specific: traps, what needs approval, and the way to the docs",
+    ),
+    Category.DOCUMENTATION: (
+        "Nothing useful",
+        "A template README or a few loose notes",
+        "Explains setup or structure but not both, or lives mostly in comments or outside the repo",
+        "Explains how it is built and how to run it, with gaps or pages that are hard to find",
+        "Explains both in detail, matches the code, and the right page is easy to find",
+    ),
+    Category.TESTS: (
+        "No meaningful tests",
+        "Only sample tests",
+        "Real tests, but nothing stops a change when they fail; or few tests behind a gate",
+        "The important rules are tested, and a failed test stops the deploy or the merge",
+        "Important rules and edge cases are tested automatically on every push",
+    ),
+    Category.DEPLOY_SAFETY: (
+        "No deploy process in the repo",
+        "Steps by hand, a script that hides errors, or a committed secret",
+        "A script that stops on errors, without checking the new version",
+        "Scripted, checks the new version, and can go back to the previous one",
+        "All of that, recovers by itself, and tests run on every push before a deploy",
+    ),
+    Category.CHANGE_HISTORY: (
+        "Nothing can be learned: vague commits, no notes",
+        "Readable commits, but no reasons",
+        "A few decisions or bugs are explained",
+        "Decisions and bugs are explained, with gaps or missing reasons",
+        "Decisions with reasons, bugs with causes and lessons, clear commits, locked dependencies",
+    ),
+}

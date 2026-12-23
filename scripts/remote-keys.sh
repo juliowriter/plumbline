@@ -18,7 +18,9 @@ printf '[default]\naws_access_key_id=%s\naws_secret_access_key=%s\naws_session_t
   ssh "$REMOTE" "umask 077; mkdir -p '$REMOTE_DIR/.aws-dev' && cd '$REMOTE_DIR/.aws-dev' &&
     cat > new && chown -R 10001 . && mv -f new credentials"
 
-printf 'ANTHROPIC_API_KEY=%s\n' "$key" |
+# The GitHub token stays here: it can read private repositories
+grep -E '^(ANTHROPIC_API_KEY|LANGFUSE_[A-Z_]+)=.' .env |
   ssh "$REMOTE" "umask 077; cd '$REMOTE_DIR' && new=\$(cat) &&
-    { grep -v '^ANTHROPIC_API_KEY=' .env; echo \"\$new\"; } > .env.new && mv -f .env.new .env"
+    { grep -vE '^(ANTHROPIC_API_KEY|LANGFUSE_[A-Z_]+)=' .env; echo \"\$new\"; } > .env.new &&
+    mv -f .env.new .env"
 echo "Keys sent; the embedding credentials last one hour."

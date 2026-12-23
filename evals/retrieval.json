@@ -1,0 +1,186 @@
+[
+  {
+    "repo": "juliowriter/santa.tyo.ai",
+    "sha": "2ff8624cd8eb48fb53a5631cbcb1dc476a0a66bc",
+    "questions": [
+      {
+        "question": "How does the site decide which language a visitor sees?",
+        "files": [
+          "docs/frontend/I18N.md",
+          "src/i18n/request.ts"
+        ]
+      },
+      {
+        "question": "What happens between a parent paying and the video being ready?",
+        "files": [
+          "docs/architecture/ARCHITECTURE.md",
+          "docs/video-pipeline/ABOUT.md"
+        ]
+      },
+      {
+        "question": "Which events can mark an order as paid?",
+        "files": [
+          "docs/orders-payments/STRIPE.md",
+          "docs/orders-payments/ABOUT.md",
+          "docs/architecture/ARCHITECTURE.md"
+        ]
+      },
+      {
+        "question": "How are offensive or invalid children's names rejected?",
+        "files": [
+          "docs/video-pipeline/NAMES.md",
+          "src/domain/names.ts",
+          "src/server/ai/name-check.ts"
+        ]
+      },
+      {
+        "question": "How do I find out why an order is stuck?",
+        "files": [
+          "docs/operations/WORKER.md"
+        ]
+      },
+      {
+        "question": "What happens if the new build fails its check after going live?",
+        "files": [
+          "docs/environments/DEPLOYMENT.md",
+          "scripts/deploy.sh"
+        ]
+      }
+    ]
+  },
+  {
+    "repo": "juliowriter/webimages-converter",
+    "sha": "6a2da0665a342c4b796aa3b9a44cf66f85dcac70",
+    "questions": [
+      {
+        "question": "How long are converted pictures kept before they are deleted?",
+        "files": [
+          "docs/accounts/LIMITS.md",
+          "docs/security/DATA-PROTECTION.md"
+        ]
+      },
+      {
+        "question": "How can someone who is not signed in own their uploads?",
+        "files": [
+          "docs/accounts/GUEST-OWNERSHIP.md",
+          "docs/security/DATA-PROTECTION.md"
+        ]
+      },
+      {
+        "question": "In which order are rotate, crop and the other edits applied to a picture?",
+        "files": [
+          "docs/image-processing/PIPELINE.md"
+        ]
+      },
+      {
+        "question": "How do I add another language to the site?",
+        "files": [
+          "docs/seo-marketing/I18N.md"
+        ]
+      },
+      {
+        "question": "Which steps run in the background after an upload?",
+        "files": [
+          "docs/image-processing/JOBS.md",
+          "docs/image-processing/ABOUT.md"
+        ]
+      },
+      {
+        "question": "Where is the check that stops robots from submitting forms?",
+        "files": [
+          "docs/security/BOT-PROTECTION.md"
+        ]
+      }
+    ]
+  },
+  {
+    "repo": "juliowriter/tayonsign",
+    "sha": "72c392be3081aa648aead9747c1b2912ceb838d2",
+    "questions": [
+      {
+        "question": "How do I restore the signing keys and documents after a disaster?",
+        "files": [
+          "docs/environments/BACKUP-RECOVERY.md",
+          "docs/evidence/VAULT.md"
+        ]
+      },
+      {
+        "question": "How are files encrypted on disk?",
+        "files": [
+          "docs/evidence/VAULT.md"
+        ]
+      },
+      {
+        "question": "How does the app prove that nobody changed the event log?",
+        "files": [
+          "docs/evidence/AUDIT-TRAIL.md"
+        ]
+      },
+      {
+        "question": "When are reminders sent to people who haven't signed?",
+        "files": [
+          "docs/envelopes/LIFECYCLE.md"
+        ]
+      },
+      {
+        "question": "Can an administrator open a customer's document?",
+        "files": [
+          "docs/admin/BREAK-GLASS.md"
+        ]
+      },
+      {
+        "question": "What must a signer accept before signing electronically?",
+        "files": [
+          "docs/signing/CONSENT-DISCLOSURE.md",
+          "docs/signing/ABOUT.md"
+        ]
+      }
+    ]
+  },
+  {
+    "repo": "juliowriter/jobapply",
+    "sha": "66f72c2a73578f3e5a8c634ccb3bd329dc3b6b4a",
+    "questions": [
+      {
+        "question": "How does the app stop one person from opening many accounts for free credits?",
+        "files": [
+          "docs/fraud-prevention/ABOUT.md"
+        ]
+      },
+      {
+        "question": "How are job offers ranked against a person's profile?",
+        "files": [
+          "docs/job-search/FILTERS.md"
+        ]
+      },
+      {
+        "question": "Which websites do the job offers come from?",
+        "files": [
+          "docs/job-search/SOURCES.md"
+        ]
+      },
+      {
+        "question": "When does a user get their credits back?",
+        "files": [
+          "docs/documents/ABOUT.md",
+          "docs/credits/ABOUT.md"
+        ]
+      },
+      {
+        "question": "What does someone earn for inviting a friend?",
+        "files": [
+          "docs/referrals/ABOUT.md",
+          "docs/credits/ABOUT.md"
+        ]
+      },
+      {
+        "question": "How can an administrator sign in as another user?",
+        "files": [
+          "docs/admin/ABOUT.md",
+          "docs/admin/API.md",
+          "docs/authentication/ABOUT.md"
+        ]
+      }
+    ]
+  }
+]

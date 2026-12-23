@@ -17,7 +17,7 @@ make remote-review REPO=owner/name   # sends the keys, then prints the report
 make test-live                       # hostile-repository test with the real model; a few cents
 ```
 
-`make remote-keys` sends `ANTHROPIC_API_KEY` from `.env` and AWS credentials that last one hour. They come from the role `plumbline-embeddings`, which can only call the Titan embedding model. When they run out, new reviews fail with "The embedding service is unavailable"; run it again.
+`make remote-keys` sends `ANTHROPIC_API_KEY` and the Langfuse keys from `.env` and AWS credentials that last one hour. They come from the role `plumbline-embeddings`, which can only call the Titan embedding model. When they run out, new reviews fail with "The embedding service is unavailable"; run it again.
 
 ## Container server
 
@@ -39,6 +39,7 @@ To open the API from your computer, run `ssh -L 8000:127.0.0.1:8000 user@contain
 | `PLUMBLINE_AWS_REGION` | Worker, CLI | Default `us-east-2` |
 | `PLUMBLINE_REVIEW_LIMIT_USD` | Worker, CLI | Default 0.50 |
 | `PLUMBLINE_REPORTS_DIR` | API, worker, CLI | Where reports are saved; a shared volume in Compose |
+| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | Worker, CLI | Tracing of public reviews; optional. The address depends on the account's region |
 | `PLUMBLINE_TEST_DATABASE_URL` | Tests | Server where tests create and drop the `plumbline_test` database |
 
 The worker's token must only have public access, because the worker reviews addresses that anyone can enter.

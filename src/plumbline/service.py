@@ -2,6 +2,7 @@
 
 import logging
 from dataclasses import asdict
+from typing import Any
 from uuid import UUID
 
 import psycopg
@@ -16,6 +17,7 @@ from plumbline.providers.base import ChatModel, ModelError, Usage
 from plumbline.retrieval.base import Retriever
 from plumbline.store import db
 from plumbline.store.reports import DiskReports, ReportStore
+from plumbline.tracing import LangfuseTrace, NoTrace, Trace, make_client
 
 log = logging.getLogger("plumbline.review")
 
@@ -32,6 +34,7 @@ class Reviewer:
         model: ChatModel,
         reports: ReportStore,
         limit_usd: float,
+        langfuse: Any = None,
     ) -> None:
         self._conn = conn
         self._reader = reader
@@ -39,13 +42,15 @@ class Reviewer:
         self._model = model
         self._reports = reports
         self._limit = limit_usd
+        self._langfuse = langfuse
         self.version = f"{REVIEW_VERSION}:{model.name}"
 
-    def run(self, run_id: UUID, repo: str, *, allow_private: bool = False) -> bool:
+    def run(self, run_id: UUID, repo: str, *, allow_private: bool = False, ref: str = "") -> bool:
         """Review a repository and store the result. False when it failed."""
         budget = Budget(self._limit)
+        trace: Trace = NoTrace()
         try:
-            head = self._reader.head(repo, allow_private=allow_private)
+            head = self._reader.head(repo, allow_private=allow_private, ref=ref)
             if db.reuse(self._conn, run_id, head.name, head.sha, self.version):
                 log.info("run %s answered with a saved review", run_id)
                 return True
@@ -55,6 +60,9 @@ class Reviewer:
             ) -> None:
                 self._store(run_id, snapshot, review, markdown, usage, budget)
 
+            if self._langfuse is not None and not head.private:
+                about = {"repo": head.name, "commit": head.sha, "version": self.version}
+                trace = LangfuseTrace(self._langfuse, "review", {**about, "run": str(run_id)})
             build_graph(
                 Tools(
                     fetch=lambda: self._reader.read_at(head),
@@ -63,6 +71,7 @@ class Reviewer:
                     save=save,
                     budget=budget,
                     run_id=run_id,
+                    trace=trace,
                 )
             ).invoke({})
         except psycopg.Error:
@@ -76,6 +85,8 @@ class Reviewer:
             log.error("run %s failed: %s", run_id, type(error).__name__)
             db.fail(self._conn, run_id, "Something went wrong during the review", budget.spent)
             return False
+        finally:
+            trace.end({"cost_usd": budget.spent})
         log.info("run %s done, $%.4f", run_id, budget.spent)
         return True
 
@@ -128,4 +139,5 @@ def make_reviewer(settings: Settings, conn: psycopg.Connection, reader: GitHubRe
         ClaudeModel(key, settings.model),
         DiskReports(settings.reports_dir),
         settings.review_limit_usd,
+        make_client(settings),
     )

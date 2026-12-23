@@ -6,7 +6,7 @@ verify sends a category back to assess once, then -> synthesize -> save
 
 import operator
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Annotated, TypedDict
 from uuid import UUID
 
@@ -24,6 +24,7 @@ from plumbline.domain.rubric import criteria_for, has_material
 from plumbline.domain.secrets import redact
 from plumbline.providers.base import ChatModel, ModelError, T, Usage
 from plumbline.retrieval.base import Retriever
+from plumbline.tracing import NoTrace, Trace
 
 MAX_ROUNDS = 2
 KEEP_SHARE = 0.5  # below this share of confirmed findings, a category is assessed again
@@ -76,6 +77,7 @@ class Tools:
     save: Callable[[RepoSnapshot, report.Review, str, list[Usage]], None]
     budget: Budget
     run_id: UUID
+    trace: Trace = field(default_factory=NoTrace)
 
 
 def _ask(tools: Tools, step: str, system: str, prompt: str, schema: type[T]) -> tuple[T, list]:
@@ -89,6 +91,7 @@ def _ask(tools: Tools, step: str, system: str, prompt: str, schema: type[T]) -> 
             answer, usage = tools.model.ask(step, system, prompt, schema)
             cost = usage.cost_usd
             used.append(usage)
+            tools.trace.generation(usage, system, prompt, answer)
         finally:
             tools.budget.settle(worst, cost)
         if answer is not None:
@@ -234,9 +237,16 @@ def build_graph(tools: Tools):
         tools.save(state["snapshot"], state["review"], state["markdown"], state["usage"])
         return {}
 
+    def traced(node: Callable) -> Callable:
+        def run(state):
+            with tools.trace.node(node.__name__):
+                return node(state)
+
+        return run
+
     graph = StateGraph(State)
     for node in (fetch_repo, index, static_checks, assess, verify, synthesize, save):
-        graph.add_node(node.__name__, node)
+        graph.add_node(node.__name__, traced(node))
     graph.add_edge(START, "fetch_repo")
     graph.add_edge("fetch_repo", "index")
     graph.add_edge("index", "static_checks")

@@ -21,6 +21,7 @@ near AS (
 query AS (
     SELECT to_tsquery('simple', nullif(string_agg(quote_literal(lexeme), ' | '), '')) AS q
     FROM unnest(to_tsvector('simple', %(text)s))
+    WHERE ts_lexize('english_stem', lexeme) <> '{}'  -- skips words like "the" and "how"
 ),
 matching AS (
     SELECT id, row_number() OVER (ORDER BY ts_rank_cd(words, q) DESC, id) AS place
@@ -91,6 +92,16 @@ class PostgresRetriever:
             for r in rows:
                 found[(r["path"], r["start_line"])] = Chunk(r["path"], r["start_line"], r["text"])
         return [found[key] for key in sorted(found)]
+
+    def ranked_files(self, run_id: UUID, query: Query) -> list[str]:
+        """Files in order of their best piece, for measuring the search."""
+        vector = self._embedder.embed([query.text])[0]
+        rows = self._conn.execute(
+            SEARCH,
+            {"run": run_id, "paths": query.paths, "vector": str(vector), "text": query.text,
+             "limit": 30},
+        )  # fmt: skip
+        return list(dict.fromkeys(r["path"] for r in rows))[: query.limit]
 
     def guides(self, text: str, limit: int = 2) -> list[Chunk]:
         return self.search(None, [Query(text, limit=limit)])

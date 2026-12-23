@@ -5,8 +5,9 @@ What is unfinished, and what the owner needs to provide.
 ---
 
 ## Owner
-- At least 8 public repositories for the golden set. There are 7 public ones today, 2 of them forks; three more are planned (milestone 3)
-- Langfuse account and the 100 hand scores (milestone 3)
+- The 100 hand scores: `make score` (milestone 3)
+- Langfuse account, with its keys in `.env` (milestone 3)
+- Approval to give GitHub Actions the Claude key and embedding access for the regression gate (milestone 3)
 
 ## Before the API is public
 - Rate limit and daily budget

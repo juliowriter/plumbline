@@ -1,0 +1,56 @@
+[
+  {
+    "alias": "santa.tyo.ai",
+    "repo": "juliowriter/santa.tyo.ai",
+    "sha": "2ff8624cd8eb48fb53a5631cbcb1dc476a0a66bc",
+    "group": "tuning"
+  },
+  {
+    "alias": "jrocha-framework",
+    "repo": "juliowriter/jrocha-framework",
+    "sha": "12a3285cd25f58177a522860c4689953c629363b",
+    "group": "tuning"
+  },
+  {
+    "alias": "webimages-converter",
+    "repo": "juliowriter/webimages-converter",
+    "sha": "6a2da0665a342c4b796aa3b9a44cf66f85dcac70",
+    "group": "tuning"
+  },
+  {
+    "alias": "tayonsign",
+    "repo": "juliowriter/tayonsign",
+    "sha": "72c392be3081aa648aead9747c1b2912ceb838d2",
+    "group": "tuning"
+  },
+  {
+    "alias": "jobapply",
+    "repo": "juliowriter/jobapply",
+    "sha": "66f72c2a73578f3e5a8c634ccb3bd329dc3b6b4a",
+    "group": "tuning"
+  },
+  {
+    "alias": "app.closetcellar.com",
+    "repo": "juliowriter/app.closetcellar.com",
+    "sha": "6a10246b7c180af2e542fed8a6e3f8ab1902cc60",
+    "group": "tuning"
+  },
+  {
+    "alias": "gogetit.tyo.ai",
+    "repo": "juliowriter/gogetit.tyo.ai",
+    "sha": "cfcc0c606557185b465e6cafd9c4bcf666485f77",
+    "group": "tuning"
+  },
+  {
+    "alias": "mail-importer",
+    "repo": "juliowriter/mail-importer",
+    "sha": "28d4e38dc65b705e5a1c7678897f601a9d0c0edd",
+    "group": "held_out"
+  },
+  {
+    "alias": "java-utils-mail-dkim",
+    "repo": "juliowriter/java-utils-mail-dkim",
+    "sha": "1c275a99b374b129532205077468b5f10cc098fc",
+    "group": "held_out"
+  }
+]

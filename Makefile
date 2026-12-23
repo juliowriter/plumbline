@@ -4,7 +4,7 @@ REMOTE ?= set-REMOTE-in-local.mk
 REMOTE_DIR ?= /opt/plumbline
 RUN = ssh $(REMOTE) cd $(REMOTE_DIR) '&&'
 
-.PHONY: check lint test sync remote-up remote-test remote-logs remote-down remote-keys remote-review test-live
+.PHONY: check lint test sync remote-up remote-test remote-logs remote-down remote-keys remote-review test-live score eval eval-retrieval
 
 check: lint test  ## Everything that runs without Docker
 
@@ -38,3 +38,14 @@ remote-keys:  ## Send the Claude key and one-hour embedding credentials
 
 remote-review: remote-keys  ## make remote-review REPO=owner/name
 	$(RUN) docker compose exec -T worker plumbline review $(REPO)
+
+JOB = ssh $(REMOTE) cd $(REMOTE_DIR) '&&' docker compose exec -T worker python -m plumbline.evaluation.run
+
+score:  ## Score the golden set by hand; it saves after every answer
+	@uv run python -m plumbline.evaluation.sheet
+
+eval: remote-keys  ## make eval GROUP=tuning|held_out|all; spends about $$0.17 per repository
+	uv run python -m plumbline.evaluation.report reviews $(or $(GROUP),tuning) -- $(JOB)
+
+eval-retrieval: remote-keys  ## How often the search finds the right file
+	uv run python -m plumbline.evaluation.report retrieval -- $(JOB)

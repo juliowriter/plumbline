@@ -329,12 +329,12 @@ def docs_index(repo: RepoSnapshot) -> CheckResult:
             )
         )
     notes = comments.commented(repo)
-    if total < 2 and notes.example and _ladder(notes.share, COMMENT_STEPS):
-        # The comments are the documentation here, so what matters is the way to the files
-        if way := comments.way_in(repo, rules_path):
-            share, evidence = way
-            summary = f"Commented source files, and a map that covers {share:.0%} of the code"
-            options.append((_ladder(share, INDEX_STEPS), summary, (evidence, notes.example)))
+    commented = notes.example and _ladder(notes.share, COMMENT_STEPS)
+    # With almost no documents, the comments are the documentation, so the way to them counts
+    if total < 2 and commented and (way := comments.way_in(repo, rules_path)):
+        share, evidence = way
+        summary = f"Commented source files, and a map that covers {share:.0%} of the code"
+        options.append((_ladder(share, INDEX_STEPS), summary, (evidence, notes.example)))
     tool = docs.search_tool(repo, rules_path)
     if tool and not tool.external:
         summary = "The rules tell the AI to use a documentation search"

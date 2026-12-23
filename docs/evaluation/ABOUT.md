@@ -1,0 +1,57 @@
+# Evaluation
+
+How the golden set, the hand scores and the measurements work. Read before changing `src/plumbline/evaluation/` or anything in `evals/`.
+
+---
+
+## Golden set
+
+20 repositories at fixed commits: 8 for tuning and 12 held out.
+
+| File | Holds | In git |
+|---|---|---|
+| `evals/golden.json` | Public repositories | Yes |
+| `evals/local/golden.json` | Private repositories with their aliases | No |
+| `evals/local/scores.json` | Hand scores | No |
+| `evals/local/facts.json` | File counts and names shown while scoring | No |
+| `evals/retrieval.json` | 24 questions about public repositories, with the files that answer them | Yes |
+| `evals/results/` | Results, by alias | Yes |
+
+A repository that was looked at while changing checks, prompts or guides belongs in the tuning group. Never move one from tuning to held out.
+
+`evals/local/` exists only on the development server, so it needs its own backup.
+
+## Hand scoring
+
+`make score` shows each repository's links, file counts and the definition of every score, then asks for the five categories. It saves after each answer and continues where it stopped. It never shows a result of the tool. The definitions are `CATEGORY_LEVELS` in `domain/rubric.py`.
+
+## Measurements
+
+`make eval GROUP=tuning|held_out|all` reviews the repositories on the container server, three at a time. Saved reviews are reused at no cost.
+
+| Number | Meaning |
+|---|---|
+| Within one point | Share of category scores at most one point from the hand score. Target: 85% on the held-out group |
+| Exact | Share of identical scores |
+| Average difference | Above zero, the tool is more generous than the person |
+| Constant guess | What always giving the same score would reach. The tool must beat it, or the agreement means little |
+| Evidence valid | Share of all evidence found again in a fresh read of the repository. Target: 100% |
+
+The set has one owner and one scorer. It shows agreement with that person's judgment, not general accuracy.
+
+## Search
+
+`make eval-retrieval` asks the 24 questions with no hint about folders, and reports how often a right file is first, in the top 3 and in the top 5. Reviews do better than this, because they search in chosen files. With 24 questions, one question is 4 points, so small differences mean little.
+
+| Date | Change | Top 1 | Top 3 | Top 5 |
+|---|---|---|---|---|
+| 2026-12-23 | First measurement | 42% | 71% | 83% |
+| 2026-12-23 | Common words such as "the" and "how" ignored | 38% | 79% | 88% |
+
+## Regression gate
+
+`metrics.gate` compares a result with a saved baseline. It reports a problem when a review failed, any evidence is invalid, or agreement fell by more than the allowed drop. CI doesn't run it yet: that needs the hand scores, a baseline, and keys for GitHub Actions.
+
+## Tracing
+
+With `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` set, each public review records its steps, prompts, tokens and cost in Langfuse. Private reviews are never traced. Secrets are hidden before a prompt is built and masked again before sending. Tracing errors are logged and never stop a review.

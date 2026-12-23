@@ -37,6 +37,7 @@ class Head:
     name: str
     private: bool
     commits: tuple[Commit, ...]
+    date: str = ""
 
     @property
     def sha(self) -> str:
@@ -68,17 +69,32 @@ class GitHubReader:
     def read(self, repo: str, *, allow_private: bool = False) -> RepoSnapshot:
         return self.read_at(self.head(repo, allow_private=allow_private))
 
-    def head(self, repo: str, *, allow_private: bool = False) -> Head:
+    def head(self, repo: str, *, allow_private: bool = False, ref: str = "") -> Head:
+        """The latest commit, or the one that `ref` names."""
         info = self._json(f"/repos/{parse_repo(repo)}")
         private = info.get("private") is not False
         if private and not allow_private:
             raise RepoError("Only public repositories can be reviewed")
         name = info["full_name"]
 
-        log = self._json(f"/repos/{name}/commits?per_page=50")
+        log = self._json(
+            f"/repos/{name}/commits?per_page=50" + (f"&sha={quote(ref)}" if ref else "")
+        )
         if not log:
             raise RepoError("The repository is empty")
-        return Head(name, private, tuple(Commit(c["sha"], c["commit"]["message"]) for c in log))
+        commits = tuple(Commit(c["sha"], c["commit"]["message"]) for c in log)
+        date = log[0]["commit"].get("committer", {}).get("date", "")
+        return Head(name, private, commits, date)
+
+    def paths(self, head: Head) -> list[str]:
+        """The file list only."""
+        tree = self._json(f"/repos/{head.name}/git/trees/{head.sha}?recursive=1")
+        return [item["path"] for item in tree["tree"] if item["type"] == "blob"]
+
+    def count_commits(self, head: Head) -> int:
+        page = self._get(f"{API}/repos/{head.name}/commits?per_page=1&sha={head.sha}")
+        last = page.links.get("last", {}).get("url", "")
+        return int(last.rpartition("page=")[2].split("&")[0]) if last else 1
 
     def read_at(self, head: Head) -> RepoSnapshot:
         name, sha = head.name, head.sha

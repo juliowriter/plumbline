@@ -4,6 +4,12 @@ Decisions made after the build brief, newest first. They win over the brief.
 
 ---
 
+## 2026-12-23 — Evaluation data lives in files, not in database tables
+The brief lists `eval_cases` and `eval_results` tables. Files can be compared in git, and the hand scores and private names stay on one machine.
+
+## 2026-12-23 — Repositories used while tuning are never held out
+Held-out repositories were chosen only from projects that no check was adjusted on.
+
 ## 2026-12-23 — Comments in the code earn part of the credit
 They explain a file once it is open, but not which file to open or how the parts fit. At most 2 of 4 for having documentation, more for finding it when a map leads to the files. Owner's decision.
 

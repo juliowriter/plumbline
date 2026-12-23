@@ -31,7 +31,7 @@ def sources(count, commented):
         ("a.php", f"<?php\n\nnamespace App;\n\nuse X\\Y;\n\n/**\n * {NOTE}\n */\nclass A {{}}\n"),
         (
             "A.java",
-            f"/* Copyright 2017 Ana */\npackage a;\nimport b.C;\n/**\n * {NOTE}\n */\nclass A {{}}\n",
+            f"/* Copyright 2017 Ana */\npackage a;\n/**\n * {NOTE}\n */\nclass A {{}}\n",
         ),
     ],
 )

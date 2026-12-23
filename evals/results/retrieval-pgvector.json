@@ -1,0 +1,274 @@
+{
+  "summary": {
+    "questions": 24,
+    "top_1": 0.375,
+    "top_3": 0.7916666666666666,
+    "top_5": 0.875
+  },
+  "questions": [
+    {
+      "question": "How does the site decide which language a visitor sees?",
+      "rank": 1,
+      "found": [
+        "docs/frontend/I18N.md",
+        "docs/project_notes/decisions.md",
+        "src/i18n/request.ts",
+        "docs/frontend/PAGES.md",
+        "docs/architecture/ROUTES.md"
+      ]
+    },
+    {
+      "question": "What happens between a parent paying and the video being ready?",
+      "rank": 2,
+      "found": [
+        "docs/video-pipeline/DELIVERY.md",
+        "docs/video-pipeline/ABOUT.md",
+        "docs/database/SCHEMA.md",
+        "src/server/public.ts",
+        "docs/frontend/PAGES.md"
+      ]
+    },
+    {
+      "question": "Which events can mark an order as paid?",
+      "rank": 1,
+      "found": [
+        "docs/orders-payments/ABOUT.md",
+        "docs/orders-payments/INDEX.md",
+        "docs/orders-payments/STRIPE.md",
+        "src/worker/handlers.ts",
+        "src/server/orders.ts"
+      ]
+    },
+    {
+      "question": "How are offensive or invalid children's names rejected?",
+      "rank": 4,
+      "found": [
+        "docs/product/BRIEF-AND-SCRIPTS.md",
+        "tests/domain.test.ts",
+        "README.md",
+        "src/server/ai/name-check.ts",
+        "docs/video-pipeline/NAMES.md"
+      ]
+    },
+    {
+      "question": "How do I find out why an order is stuck?",
+      "rank": 2,
+      "found": [
+        "docs/orders-payments/ABOUT.md",
+        "docs/operations/WORKER.md",
+        "src/app/o/[id]/page.tsx",
+        "src/worker/handlers.ts",
+        "docs/orders-payments/INDEX.md"
+      ]
+    },
+    {
+      "question": "What happens if the new build fails its check after going live?",
+      "rank": 1,
+      "found": [
+        "scripts/deploy.sh",
+        "docs/environments/DEPLOYMENT.md",
+        "docs/video-pipeline/ABOUT.md",
+        "src/server/render.ts",
+        "src/server/replicate.ts"
+      ]
+    },
+    {
+      "question": "How long are converted pictures kept before they are deleted?",
+      "rank": null,
+      "found": [
+        "docs/converter/ABOUT.md",
+        "app/Livewire/Converter.php",
+        "docs/converter/FILES.md",
+        "docs/converter/COMPONENT.md",
+        "tests/Feature/ConverterFlowTest.php"
+      ]
+    },
+    {
+      "question": "How can someone who is not signed in own their uploads?",
+      "rank": 2,
+      "found": [
+        "docs/database/MODELS.md",
+        "docs/accounts/GUEST-OWNERSHIP.md",
+        "docs/converter/FILES.md",
+        "docs/security/BOT-PROTECTION.md",
+        "app/Services/Tayon/FakeTayonMedia.php"
+      ]
+    },
+    {
+      "question": "In which order are rotate, crop and the other edits applied to a picture?",
+      "rank": 2,
+      "found": [
+        "docs/image-processing/EDITOR-PREVIEW.md",
+        "docs/image-processing/PIPELINE.md",
+        "app/Services/ImageProcessor.php",
+        "lang/en/marketing.php",
+        "public/js/webimage.js"
+      ]
+    },
+    {
+      "question": "How do I add another language to the site?",
+      "rank": 1,
+      "found": [
+        "docs/seo-marketing/I18N.md",
+        "lang/en/marketing.php",
+        "lang/en/auth.php",
+        "docs/seo-marketing/SEO.md",
+        "docs/security/BOT-PROTECTION.md"
+      ]
+    },
+    {
+      "question": "Which steps run in the background after an upload?",
+      "rank": 2,
+      "found": [
+        "docs/converter/FILES.md",
+        "docs/image-processing/ABOUT.md",
+        "docs/converter/ABOUT.md",
+        "docs/image-processing/INDEX.md",
+        "README.md"
+      ]
+    },
+    {
+      "question": "Where is the check that stops robots from submitting forms?",
+      "rank": 1,
+      "found": [
+        "docs/security/BOT-PROTECTION.md",
+        "docs/seo-marketing/SEO.md",
+        "app/Support/HumanCheck.php",
+        "docs/security/EMAIL-VALIDATION.md",
+        "docs/security/INDEX.md"
+      ]
+    },
+    {
+      "question": "How do I restore the signing keys and documents after a disaster?",
+      "rank": 1,
+      "found": [
+        "docs/environments/BACKUP-RECOVERY.md",
+        "resources/disclosures/en.md",
+        "lang/en/marketing.php",
+        "docs/signing/INDEX.md",
+        "docs/evidence/INDEX.md"
+      ]
+    },
+    {
+      "question": "How are files encrypted on disk?",
+      "rank": 1,
+      "found": [
+        "docs/evidence/VAULT.md",
+        "docs/email/ABOUT.md",
+        "lang/en/marketing.php",
+        "docs/security/ABOUT.md",
+        "docs/environments/BACKUP-RECOVERY.md"
+      ]
+    },
+    {
+      "question": "How does the app prove that nobody changed the event log?",
+      "rank": 2,
+      "found": [
+        "app/Services/AuditLog.php",
+        "docs/evidence/AUDIT-TRAIL.md",
+        "docs/development/CONVENTIONS.md",
+        "app/Support/AuditText.php",
+        ".env.example"
+      ]
+    },
+    {
+      "question": "When are reminders sent to people who haven't signed?",
+      "rank": 1,
+      "found": [
+        "docs/envelopes/LIFECYCLE.md",
+        "docs/email/MESSAGES.md",
+        "docs/envelopes/SENDING.md",
+        "docs/envelopes/ABOUT.md",
+        "docs/envelopes/MANAGEMENT.md"
+      ]
+    },
+    {
+      "question": "Can an administrator open a customer's document?",
+      "rank": null,
+      "found": [
+        "docs/signing/DOWNLOADS.md",
+        "resources/disclosures/en.md",
+        "docs/envelopes/MANAGEMENT.md",
+        "docs/evidence/AUDIT-TRAIL.md",
+        "app/Http/Controllers/AdminFileController.php"
+      ]
+    },
+    {
+      "question": "What must a signer accept before signing electronically?",
+      "rank": 4,
+      "found": [
+        "docs/security/ESIGN-COMPLIANCE.md",
+        "resources/disclosures/en.md",
+        "lang/en/marketing.php",
+        "docs/signing/ABOUT.md",
+        "docs/signing/CONSENT-DISCLOSURE.md"
+      ]
+    },
+    {
+      "question": "How does the app stop one person from opening many accounts for free credits?",
+      "rank": null,
+      "found": [
+        "docs/credits/ABOUT.md",
+        "src/app/terms/page.tsx",
+        "docs/admin/ABOUT.md",
+        "docs/credits/INDEX.md",
+        "src/app/dashboard/credits/page.tsx"
+      ]
+    },
+    {
+      "question": "How are job offers ranked against a person's profile?",
+      "rank": 2,
+      "found": [
+        "src/services/job-search/ai-judge.ts",
+        "docs/job-search/FILTERS.md",
+        "docs/documents/ABOUT.md",
+        "docs/profile/ABOUT.md",
+        "docs/profile/INDEX.md"
+      ]
+    },
+    {
+      "question": "Which websites do the job offers come from?",
+      "rank": 2,
+      "found": [
+        "README.md",
+        "docs/job-search/SOURCES.md",
+        "src/app/api/jobs/route.ts",
+        "docs/job-search/FILTERS.md",
+        "docs/job-search/API.md"
+      ]
+    },
+    {
+      "question": "When does a user get their credits back?",
+      "rank": 2,
+      "found": [
+        "docs/credits/INDEX.md",
+        "docs/credits/ABOUT.md",
+        "docs/admin/ABOUT.md",
+        "src/app/terms/page.tsx",
+        "src/app/api/credits/route.ts"
+      ]
+    },
+    {
+      "question": "What does someone earn for inviting a friend?",
+      "rank": 2,
+      "found": [
+        "src/app/dashboard/referrals/page.tsx",
+        "docs/referrals/ABOUT.md",
+        "docs/KNOWLEDGE-BASE-SPEC.md",
+        "docs/referrals/INDEX.md",
+        "docs/admin/ABOUT.md"
+      ]
+    },
+    {
+      "question": "How can an administrator sign in as another user?",
+      "rank": 1,
+      "found": [
+        "docs/authentication/ABOUT.md",
+        "docs/admin/ABOUT.md",
+        "src/app/dashboard/admin/users/page.tsx",
+        "src/app/api/admin/users/route.ts",
+        "src/app/api/admin/users/[id]/impersonate/route.ts"
+      ]
+    }
+  ]
+}
