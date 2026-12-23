@@ -43,13 +43,16 @@ CRITERIA: tuple[Criterion, ...] = (
     Criterion(
         "docs_quality",
         Category.DOCUMENTATION,
-        "Would the documentation let a newcomer or an AI understand and operate the project?",
+        "Would the documentation let a newcomer or an AI understand and operate the project? "
+        "Judge the result, not the format.",
         (
             "Nothing useful",
             "A template README or a few loose notes",
-            "Explains setup or structure, but not both",
+            "Explains setup or structure, but not both, or relies on documents outside the "
+            "repository",
             "Explains architecture and operation, with gaps or parts that are hard to find",
-            "Explains architecture and operation in detail, and is easy to navigate",
+            "Explains architecture and operation in detail, and the right page is easy to find "
+            "through indexes, a menu, AI skills or search",
         ),
     ),
     Criterion(
@@ -112,7 +115,7 @@ def _any(repo: RepoSnapshot, test: Callable[[str], object]) -> bool:
 
 
 def _has_docs(repo: RepoSnapshot) -> bool:
-    return _any(repo, selection.DOC.search) or _any(repo, selection.README.search)
+    return any(_any(repo, p.search) for p in (selection.DOC, selection.AI_DOC, selection.README))
 
 
 _MATERIAL: dict[str, Callable[[RepoSnapshot], bool]] = {

@@ -4,6 +4,7 @@ Fixed bugs that taught something reusable, newest first.
 
 ---
 
+- **Generated rules counted as documentation.** Next.js writes an `AGENTS.md` with its own advice, which looked like a project document. Text between a framework's markers is now ignored. Comparing old and new results on real projects found it; the unit tests didn't.
 - **Fact checks could quote a secret.** Only the secrets check hid values; another check could quote the same line, such as a commit message or a heading. Every other check now gets a copy with secrets hidden.
 - **Installing a test tool counted as running it.** `pip install pytest` in CI looked like a test gate. Commands are now split and install steps ignored. False credit on the gate matters most, because it sets two caps.
 - **Example links counted as broken.** Links inside code blocks in documentation templates were checked. Code blocks are now skipped.

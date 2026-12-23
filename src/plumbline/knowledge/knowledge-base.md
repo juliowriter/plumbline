@@ -1,8 +1,10 @@
 # The knowledge base
 
-Documentation works for an AI when it can find the right page without reading everything. The pattern is three steps: the rules file lists the areas, each area has an index, and the index points to the document.
+Documentation works for an AI when it can find the right, current information without reading everything. Judge that result, not the format. A pattern that works well has three steps: the rules file lists the areas, each area has an index, and the index points to the document.
 
 ## What good looks like
+
+This is what the pattern looks like when it is done well:
 
 - `docs/` is split into folders by subject, such as `payments` or `database`, not by document type.
 - Every folder has one `INDEX.md` that lists all its documents. Each description is specific enough to decide whether to open the page. "Tables, columns and enums for orders" helps. "Technical details" doesn't.
@@ -13,8 +15,22 @@ Documentation works for an AI when it can find the right page without reading ev
 - There is a written rule for updating: which change requires which document to change.
 - The README is for people. It says what the project is, how to start it and where to read more.
 
+## Other ways that work
+
+These are just as good when they cover the same ground:
+
+- A documentation site with a menu, or an `llms.txt` that lists the pages.
+- AI skills, or a rules file in each folder, that load when they apply.
+- A search tool or RAG over the project's documents, when three things are true. It is set up in the repository. The rules tell the AI when to use it. Its index stays current, by itself or through a written step.
+
+Two cases are different:
+
+- Search built for the product's customers, such as a chatbot, doesn't help anyone work on the code.
+- Documents kept only outside the repository, such as in Notion or Confluence, can't be checked. They earn part of the credit, never all of it.
+
 ## Signs of trouble
 
+- A search index that nobody updates. It gives old answers with confidence.
 - A flat folder of files with names like `notes2.md`.
 - Several documents that describe the same thing differently.
 - An index that misses documents, or links that lead nowhere.

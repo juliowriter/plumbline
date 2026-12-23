@@ -11,7 +11,7 @@ from plumbline.domain.rubric import Criterion
 from plumbline.retrieval.base import Query
 
 RULES = r"(^|/)(CLAUDE|AGENTS|GEMINI|copilot-instructions)\.md$|rules"
-DOCS = r"^docs?/|readme"
+DOCS = r"(^|/)(docs?|documentation|wiki)/|readme|/skills/|/rules/|.+/(CLAUDE|AGENTS)\.md$"
 SOURCE = r"\.(py|tsx?|jsx?|mjs|php|rb|go|rs|java|kt|cs|jsp|vue|svelte)$"
 MANIFESTS = r"(package|composer)\.json$|pyproject\.toml$|requirements|go\.mod$|Makefile$"
 TESTS = r"(^|/)(tests?|__tests__|specs?)/|[._](test|spec)\.|_test\.|(^|/)test_"

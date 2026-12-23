@@ -11,16 +11,30 @@ Every fact check, what earns each score, and the caps. Read before changing `dom
 | `rules_file` | 4 when a rules file for AI agents exists and has content, else 0 |
 | `rules_commands` | Commands for test, build or run, and deploy, in code: all three 4, two 3, one 2, none 0 |
 | `rules_length` | Up to 100 lines 4, 200 lines 3, 400 lines 2, longer 1 |
-| `rules_navigation` | Share of documentation paths in the rules that exist: all 4, 80% 3, 50% 2, any 1 |
+| `rules_navigation` | Share of documentation paths in the rules that exist: all 4, 80% 3, 50% 2, any 1. Without paths: a documentation search or skills 4, documents outside the repository 2 |
 
 ## Documentation
 
 | Check | Steps |
 |---|---|
 | `readme` | One point each: content, 20 lines, sections, a command example |
-| `docs_folder` | Documents besides indexes: 10 or more 4, 5 or more 3, 2 or more 2, one 1 |
-| `docs_index` | Share of docs folders with `INDEX.md` or `README.md`: all 4, 75% 3, 50% 2, any 1 |
+| `docs_folder` | Documents besides indexes, including AI skills and folder rules: 10 or more 4, 5 or more 3, 2 or more 2, one 1. Documents outside the repository: at most 2 |
+| `docs_index` | Whether an AI can find the right page. The best way counts; see below |
 | `docs_links` | Share of internal links that work: all 4, 95% 3, 80% 2, 50% 1. Links in code blocks are ignored |
+
+`docs_index` accepts any of these:
+
+| Way | Steps |
+|---|---|
+| An index in each docs folder | Share of folders: all 4, 75% 3, 50% 2, any 1 |
+| One page that lists the documents: main index, rules file, site menu, `llms.txt` | Share of documents, same steps |
+| Only AI skills or folder rules, which load by themselves | 4 |
+| A search tool or RAG over documents in the repository | 4 when it is set up, the rules say to use it and its index is kept current; 2 when nothing says how it stays current |
+| Documents outside the repository | 2 when the rules point to them, 1 when only the README does; reported as "not verified" |
+
+Text that a framework generated into a rules file doesn't count as a document.
+
+Search that the rules don't mention gets nothing, because it may be a product feature.
 
 ## Tests
 
@@ -81,6 +95,8 @@ At most 150 files, 100 KB per file and 1.5 MB in total. Order: rules and README;
 
 ## Known blind spots
 
+- A documentation search is recognized by its name and by the wording of the rules. Whether its answers are good can't be tested.
+- Outside documents are recognized on common services and the repository's own GitHub wiki only.
 - Secrets are only searched for in the files read at one commit, not in history.
 - `deploy_smoke` and `deploy_rollback` look for words, not behavior. `deploy_quality` judges whether they work.
 - Only GitHub Actions workflows are examined for test gates.

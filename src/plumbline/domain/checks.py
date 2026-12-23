@@ -5,7 +5,7 @@ import re
 from collections.abc import Callable
 from urllib.parse import unquote
 
-from plumbline.domain import commands, selection
+from plumbline.domain import commands, docs, selection
 from plumbline.domain.evidence import absence, first_line, line_evidence
 from plumbline.domain.models import Category, CheckResult, Evidence, EvidenceKind, RepoSnapshot
 from plumbline.domain.secrets import find_secrets, redact
@@ -13,7 +13,11 @@ from plumbline.domain.secrets import find_secrets, redact
 FENCE = re.compile(r"^\s*(```|~~~)", re.M)
 HEADING = re.compile(r"^#{1,4}\s+\S", re.M)
 MD_LINK = re.compile(r"\]\(([^)\s#]+)(?:#[^)]*)?\)")
-DOC_PATH = re.compile(r"`((?:docs?|\.github)/[\w./-]*)`")
+DOC_PATH = re.compile(
+    r"`((?:docs?|documentation|wiki|\.github|\.claude/(?:skills|rules)|\.cursor/rules)/[\w./-]*)`"
+)
+INDEX_STEPS = ((1, 4), (0.75, 3), (0.5, 2), (0.01, 1))
+EXTERNAL_MAX = 2  # documents outside the repository can't be read, so credit stays partial
 COMMAND_KINDS = {
     "test": re.compile(r"\b(test|pytest|vitest|phpunit)\b", re.I),
     "build or run": re.compile(r"\b(build|run|start|serve|up|install|sync)\b", re.I),
@@ -176,6 +180,9 @@ def rules_navigation(repo: RepoSnapshot) -> CheckResult:
     }
     known = _with_folders(repo)
     good = [t for t in targets if t.rstrip("/") in known]
+    if not targets and (other := _other_navigation(repo, path)):
+        score, summary, evidence = other
+        return CheckResult("rules_navigation", Category.PROJECT_RULES, score, summary, (evidence,))
     if not targets:
         return CheckResult(
             "rules_navigation",
@@ -184,7 +191,7 @@ def rules_navigation(repo: RepoSnapshot) -> CheckResult:
             "The rules don't point to any project documentation",
             (absence(path or "rules file"),),
         )
-    evidence = line_evidence(path, text, re.compile(r"\bdocs?/|\]\("))
+    evidence = line_evidence(path, text, re.compile(DOC_PATH.pattern + r"|\]\("))
     return CheckResult(
         "rules_navigation",
         Category.PROJECT_RULES,
@@ -192,6 +199,23 @@ def rules_navigation(repo: RepoSnapshot) -> CheckResult:
         f"{len(good)} of {len(targets)} documentation paths in the rules exist",
         (evidence,) if evidence else (absence(path),),
     )
+
+
+def _other_navigation(repo: RepoSnapshot, rules_path: str) -> tuple[int, str, Evidence] | None:
+    """Ways to lead an AI to the documentation without listing paths."""
+    if not rules_path:
+        return None
+    tool = docs.search_tool(repo, rules_path)
+    if tool and not tool.external:
+        return 4, "The rules tell the AI to search the documentation", tool.instruction
+    if found := docs.ai_documents(repo, rules_path):
+        summary = f"{len(found)} skills or folder rules, which AI tools load when they apply"
+        return 4, summary, _exists(repo, found[0])
+    link = tool.instruction if tool else docs.external_link(repo, rules_path)
+    if link:
+        summary = "The rules point to documentation outside the repository (not verified)"
+        return EXTERNAL_MAX, summary, link
+    return None
 
 
 def _with_folders(repo: RepoSnapshot) -> set[str]:
@@ -232,37 +256,89 @@ def readme(repo: RepoSnapshot) -> CheckResult:
     )
 
 
-def _docs(repo: RepoSnapshot) -> list[str]:
-    return [p for p in _own_paths(repo) if selection.DOC.search(p)]
+def _external(repo: RepoSnapshot) -> tuple[int, Evidence] | None:
+    """Documentation outside the repository: less credit when only the README mentions it."""
+    rules_path, _ = _rules_text(repo)
+    tool = docs.search_tool(repo, rules_path)
+    if tool and tool.external:
+        return EXTERNAL_MAX, tool.instruction
+    if link := docs.external_link(repo, rules_path):
+        return EXTERNAL_MAX, link
+    for path in repo.files:
+        if selection.README.search(path) and (link := docs.external_link(repo, path)):
+            return 1, link
+    return None
 
 
 def docs_folder(repo: RepoSnapshot) -> CheckResult:
-    docs = [p for p in _docs(repo) if not selection.INDEX.search(p)]
+    found = [p for p in docs.documents(repo) if not docs.is_index(p)]
+    found += docs.ai_documents(repo, _rules_text(repo)[0])
+    score = _ladder(len(found), ((10, 4), (5, 3), (2, 2), (1, 1)))
+    summary = f"{len(found)} documents in the repository"
+    evidence = tuple(_exists(repo, p) for p in found[:2])
+    external = _external(repo)
+    if external and score < EXTERNAL_MAX:
+        score = EXTERNAL_MAX
+        summary += ", and others outside it (not verified)"
+        evidence = (external[1], *evidence)
     return CheckResult(
         "docs_folder",
         Category.DOCUMENTATION,
-        _ladder(len(docs), ((10, 4), (5, 3), (2, 2), (1, 1))),
-        f"{len(docs)} documents in the docs folder",
-        tuple(_exists(repo, p) for p in docs[:2]) or (absence("docs/", "doc/"),),
+        score,
+        summary,
+        evidence or (absence("docs/", "documentation/", "wiki/", ".claude/skills/"),),
     )
 
 
 def docs_index(repo: RepoSnapshot) -> CheckResult:
-    docs = _docs(repo)
-    if not docs:
-        return CheckResult(
-            "docs_index", Category.DOCUMENTATION, 0, "No docs to index", (absence("docs/", "doc/"),)
+    """Can an AI find the right page without reading everything? The best way counts."""
+    rules_path, _ = _rules_text(repo)
+    options: list[tuple[int, str, tuple[Evidence, ...]]] = []
+    if pages := docs.documents(repo):
+        folders = {posixpath.dirname(p) for p in pages}
+        folders = {f for f in folders if "/" in f and not f.endswith("project_notes")} or folders
+        indexes = [p for p in pages if selection.INDEX.search(p)]
+        indexed = {posixpath.dirname(p) for p in indexes} & folders
+        options.append(
+            (
+                _ladder(len(indexed) / len(folders), INDEX_STEPS),
+                f"{len(indexed)} of {len(folders)} docs folders have an index",
+                tuple(_exists(repo, p) for p in indexes[:2]),
+            )
         )
-    folders = {posixpath.dirname(p) for p in docs}
-    folders = {f for f in folders if "/" in f and not f.endswith("project_notes")} or folders
-    indexed = {posixpath.dirname(p) for p in docs if selection.INDEX.search(p)} & folders
-    evidence = [_exists(repo, p) for p in docs if selection.INDEX.search(p)][:2]
+        menu, share = docs.best_menu(repo, rules_path)
+        if menu:
+            options.append(
+                (
+                    _ladder(share, INDEX_STEPS),
+                    f"{menu} lists {share:.0%} of the documents",
+                    (_exists(repo, menu),),
+                )
+            )
+    elif found := docs.ai_documents(repo, rules_path):
+        summary = f"{len(found)} skills or folder rules, which AI tools load when they apply"
+        options.append((4, summary, tuple(_exists(repo, p) for p in found[:2])))
+    tool = docs.search_tool(repo, rules_path)
+    if tool and not tool.external:
+        summary = "The rules tell the AI to use a documentation search"
+        if tool.upkeep:
+            evidence = (tool.setup, tool.instruction, tool.upkeep)
+            options.append((4, f"{summary}, and its index is kept current", evidence))
+        else:
+            evidence = (tool.setup, tool.instruction)
+            options.append((2, f"{summary}, but nothing says how it stays current", evidence))
+    if external := _external(repo):
+        summary = "Documentation is kept outside the repository (not verified)"
+        options.append((external[0], summary, (external[1],)))
+    score, summary, evidence = max(
+        options, key=lambda o: o[0], default=(0, "No documentation to find", ())
+    )
     return CheckResult(
         "docs_index",
         Category.DOCUMENTATION,
-        _ladder(len(indexed) / len(folders), ((1, 4), (0.75, 3), (0.5, 2), (0.01, 1))),
-        f"{len(indexed)} of {len(folders)} docs folders have an index",
-        tuple(evidence) or (absence("docs/**/INDEX.md", "docs/**/README.md"),),
+        score,
+        summary,
+        evidence or (absence("INDEX.md", "README.md", "site menus", "llms.txt", ".mcp.json"),),
     )
 
 

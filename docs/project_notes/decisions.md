@@ -4,6 +4,9 @@ Decisions made after the build brief, newest first. They win over the brief.
 
 ---
 
+## 2026-12-23 — Documentation is judged by result, not format
+Other formats earn full credit when an AI can find the right, current page: site menus, skills, or a search tool that is set up, named in the rules and kept current. Documents only outside the repository earn at most 2 of 4, because they can't be read. Owner's decision.
+
 ## 2026-12-23 — A rating without evidence is not a rating
 When no quote for a criterion holds up after a second try, the criterion is left out of the average and named in the report. Scoring it 0 would punish the repository for the model's mistake.
 

@@ -36,8 +36,26 @@ NOTES = re.compile(
 CONFIG = re.compile(
     r"(^|/)(Dockerfile|Procfile|[^/]+\.(ya?ml|toml|ini|cfg|conf|properties|xml))$", re.I
 )
-INDEX = re.compile(r"(^|/)(index|readme)\.md$", re.I)
-DOC = re.compile(r"^docs?/.*\.(md|mdx|rst)$", re.I)
+INDEX = re.compile(r"(^|/)(index|readme)\.(md|mdx|rst|adoc)$", re.I)
+# A docs folder at the top or inside a package, but not inside tests, examples or templates
+DOC = re.compile(
+    r"^(?:(?!(?:tests?|__tests__|specs?|fixtures|examples?|templates?)/)[^/]+/){0,3}?"
+    r"(docs?|documentation|wiki)/.*\.(md|mdx|rst|adoc)$",
+    re.I,
+)
+AI_DOC = re.compile(
+    r"^\.(claude|agents|cursor)/(skills/.+\.md|rules/.+\.mdc?)$|.+/(CLAUDE|AGENTS)\.md$", re.I
+)
+DOC_MENU = re.compile(
+    r"(^|/)(mkdocs\.ya?ml|sidebars\.\w+|_sidebar\.md|SUMMARY\.md|mint\.json)$"
+    r"|(^|/)\.vitepress/config\.\w+$|^docs?/docs\.json$|^docs\.json$|^(docs?/)?llms\.txt$"
+    r"|(^|/)docs?/(source/)?index\.rst$",
+    re.I,
+)
+MCP_CONFIG = re.compile(r"^(\.mcp\.json|\.(cursor|vscode)/mcp\.json)$")
+HOOK = re.compile(
+    r"^(\.husky/[^/]+|\.githooks/[^/]+|\.pre-commit-config\.yaml|\.claude/settings\.json)$"
+)
 
 
 @dataclass(frozen=True)
@@ -62,14 +80,14 @@ def _priority(path: str) -> int | None:
     groups = (
         (RULES_FILE, README),
         (WORKFLOW, DEPLOY_SCRIPT, MANIFEST, ENV_REAL),
-        (ENV_EXAMPLE, NOTES),
+        (ENV_EXAMPLE, NOTES, MCP_CONFIG, HOOK, DOC_MENU),
     )
     for rank, patterns in enumerate(groups):
         if any(p.search(path) for p in patterns):
             return rank
     if path == ".gitignore":
         return 2
-    if DOC.search(path):
+    if DOC.search(path) or AI_DOC.search(path):
         return 3 if INDEX.search(path) else 4
     if CONFIG.search(path):
         return 5
