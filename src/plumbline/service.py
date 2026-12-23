@@ -20,7 +20,7 @@ from plumbline.store.reports import DiskReports, ReportStore
 log = logging.getLogger("plumbline.review")
 
 # Raise this when checks, prompts, guides or scoring change, so saved reports are not reused.
-REVIEW_VERSION = "1"
+REVIEW_VERSION = "2"
 
 
 class Reviewer:
