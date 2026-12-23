@@ -4,6 +4,9 @@ Decisions made after the build brief, newest first. They win over the brief.
 
 ---
 
+## 2026-12-23 — Comments in the code earn part of the credit
+They explain a file once it is open, but not which file to open or how the parts fit. At most 2 of 4 for having documentation, more for finding it when a map leads to the files. Owner's decision.
+
 ## 2026-12-23 — Documents are recognized by content, not by folder name
 A page counts when it is about this repository's own files or the README or rules lead to it. Counting every Markdown file was rejected: one real project has hundreds of help pages for customers. Decision and change logs follow the same idea. Owner's decision.
 

@@ -13,6 +13,7 @@ What each module does and how a review moves through the system. Read before add
 | `domain/commands.py` | Finds test commands in CI, deploy scripts, npm scripts and Makefiles |
 | `domain/checks.py` | The 20 fact checks |
 | `domain/docs.py` | Finds the documentation and how an AI reaches it: indexes, menus, skills, search, outside links |
+| `domain/comments.py` | Finds source files that open with a note on what they are for |
 | `domain/secrets.py` | Finds committed credentials without repeating them |
 | `domain/evidence.py` | Builds evidence and confirms that it exists |
 | `domain/scoring.py` | Caps, category scores and the total |

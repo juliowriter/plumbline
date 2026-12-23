@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from plumbline.domain import docs, selection
+from plumbline.domain import comments, docs, selection
 from plumbline.domain.models import Category, RepoSnapshot
 
 
@@ -116,7 +116,7 @@ def _any(repo: RepoSnapshot, test: Callable[[str], object]) -> bool:
 
 def _has_docs(repo: RepoSnapshot) -> bool:
     known = set(docs.documents(repo))
-    return _any(
+    return bool(comments.commented(repo).share) or _any(
         repo,
         lambda p: p in known or selection.AI_DOC.search(p) or selection.README.search(p),
     )

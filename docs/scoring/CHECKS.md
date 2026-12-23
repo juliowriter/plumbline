@@ -30,6 +30,14 @@ Every fact check, what earns each score, and the caps. Read before changing `dom
 | A search tool or RAG over documents in the repository | 4 when it is set up, the rules say to use it and its index is kept current; 2 when nothing says how it stays current |
 | Documents outside the repository | 2 when the rules point to them, 1 when only the README does; reported as "not verified" |
 
+### Comments in the code
+
+A source file is commented when it opens with a note of six words or more. License headers, tool settings and notes repeated in several files don't count. `domain/comments.py` decides.
+
+- `docs_folder`: 60% of the source files read 2, 30% 1. Only raises the score.
+- `docs_index`: when there are fewer than two documents, the way to the commented files counts. That is a map in the rules or README that names at least three places in the code (same steps, by share of source files), or a documentation generator's settings (4).
+- Comments that give reasons are searched for `history_quality`.
+
 ### What counts as a document
 
 Places and names are only hints. `domain/docs.py` decides:
@@ -115,7 +123,7 @@ At most 150 files, 100 KB per file and 1.5 MB in total. Order: rules and README;
 
 - A page outside a docs folder that explains the project in general words, without naming a file and without a link to it, is missed.
 - Log sections are recognized by English headings.
-- Documentation written as comments in the code doesn't count in the fact checks yet.
+- Whether a file's opening comment is any good is judged by the model, not by the checks. Comments further down are not counted.
 - A saved report is reused while the commit is the same, even if a release was added since.
 - A documentation search is recognized by its name and by the wording of the rules. Whether its answers are good can't be tested.
 - Outside documents are recognized on common services and the repository's own GitHub wiki only.

@@ -18,6 +18,7 @@ The place and the name don't matter. These are just as good when they give the r
 
 - One page per decision, such as ADRs or RFCs.
 - A "Decisions" section inside the document about that part of the system.
+- Comments beside the code that give the reason for an unusual choice.
 - Post-mortems, release notes or GitHub releases that explain what changed and why.
 
 ## Signs of trouble

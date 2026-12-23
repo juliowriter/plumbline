@@ -24,8 +24,9 @@ These are just as good when they cover the same ground:
 - AI skills, or a rules file in each folder, that load when they apply.
 - A search tool or RAG over the project's documents, when three things are true. It is set up in the repository. The rules tell the AI when to use it. Its index stays current, by itself or through a written step.
 
-Two cases are different:
+Three cases are different:
 
+- Comments that say what each source file is for help once the file is open. They don't show how the parts fit together or how to run them. They earn part of the credit, and more when a map in the rules leads to the files.
 - Search built for the product's customers, such as a chatbot, doesn't help anyone work on the code.
 - Documents kept only outside the repository, such as in Notion or Confluence, can't be checked. They earn part of the credit, never all of it.
 

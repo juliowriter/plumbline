@@ -50,6 +50,7 @@ QUERIES: dict[Category, list[Query]] = {
         Query("decisions with reasons and rejected alternatives", NOTES, 6),
         Query("bugs with cause, fix and lesson", NOTES, 5),
         Query("open issues and known limitations", NOTES, 2),
+        Query("comment: because, on purpose, reason, workaround, instead of", SOURCE, 3),
     ],
 }
 

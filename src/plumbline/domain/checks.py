@@ -5,7 +5,7 @@ import re
 from collections.abc import Callable
 from urllib.parse import unquote
 
-from plumbline.domain import commands, docs, selection
+from plumbline.domain import commands, comments, docs, selection
 from plumbline.domain.evidence import absence, first_line, line_evidence
 from plumbline.domain.models import Category, CheckResult, Evidence, EvidenceKind, RepoSnapshot
 from plumbline.domain.secrets import find_secrets, redact
@@ -17,6 +17,7 @@ DOC_PATH = re.compile(
     r"`((?:docs?|documentation|wiki|\.github|\.claude/(?:skills|rules)|\.cursor/rules)/[\w./-]*)`"
 )
 INDEX_STEPS = ((0.9, 4), (0.7, 3), (0.4, 2), (0.01, 1))
+COMMENT_STEPS = ((0.6, 2), (0.3, 1))  # comments alone earn at most 2
 EXTERNAL_MAX = 2  # documents outside the repository can't be read, so credit stays partial
 COMMAND_KINDS = {
     "test": re.compile(r"\b(test|pytest|vitest|phpunit)\b", re.I),
@@ -300,6 +301,11 @@ def docs_folder(repo: RepoSnapshot) -> CheckResult:
         score = EXTERNAL_MAX
         summary += ", and others outside it (not verified)"
         evidence = (external[1], *evidence)
+    notes = comments.commented(repo)
+    if notes.example and _ladder(notes.share, COMMENT_STEPS) > score:
+        score = _ladder(notes.share, COMMENT_STEPS)
+        summary += f"; {len(notes.files)} of {notes.read} source files say what they are for"
+        evidence = (notes.example, *evidence)
     return CheckResult(
         "docs_folder",
         Category.DOCUMENTATION,
@@ -322,6 +328,13 @@ def docs_index(repo: RepoSnapshot) -> CheckResult:
                 tuple(_exists(repo, p) for p in guides[:2]),
             )
         )
+    notes = comments.commented(repo)
+    if total < 2 and notes.example and _ladder(notes.share, COMMENT_STEPS):
+        # The comments are the documentation here, so what matters is the way to the files
+        if way := comments.way_in(repo, rules_path):
+            share, evidence = way
+            summary = f"Commented source files, and a map that covers {share:.0%} of the code"
+            options.append((_ladder(share, INDEX_STEPS), summary, (evidence, notes.example)))
     tool = docs.search_tool(repo, rules_path)
     if tool and not tool.external:
         summary = "The rules tell the AI to use a documentation search"
