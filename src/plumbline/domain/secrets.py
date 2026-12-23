@@ -1,6 +1,7 @@
 """Looks for committed credentials. Results never contain the value."""
 
 import re
+from dataclasses import replace
 
 from plumbline.domain.models import Evidence, EvidenceKind, RepoSnapshot
 from plumbline.domain.selection import ENV_REAL
@@ -38,3 +39,34 @@ def find_secrets(repo: RepoSnapshot) -> list[tuple[str, Evidence]]:
             if kind:
                 found.append((kind, Evidence(EvidenceKind.REDACTED, path, number)))
     return found
+
+
+HIDDEN = "[secret hidden]"
+
+
+def redact(repo: RepoSnapshot) -> RepoSnapshot:
+    """A copy that is safe to index, send to a model and quote."""
+    lines: dict[str, set[int]] = {}
+    for _, evidence in find_secrets(repo):
+        lines.setdefault(evidence.path, set()).add(evidence.line or 0)
+    files = dict(repo.files)
+    for path, numbers in lines.items():
+        out: list[str] = []
+        in_key = False
+        for number, line in enumerate(files[path].splitlines(), 1):
+            if number in numbers:
+                in_key = "-----BEGIN" in line and "-----END" not in line
+                out.append(HIDDEN)
+            elif in_key:
+                in_key = "-----END" not in line
+            else:
+                out.append(line)
+        files[path] = "\n".join(out)
+    commits = tuple(replace(c, message=_hide_tokens(c.message)) for c in repo.commits)
+    return replace(repo, files=files, commits=commits)
+
+
+def _hide_tokens(text: str) -> str:
+    for pattern in TOKENS.values():
+        text = pattern.sub(HIDDEN, text)
+    return text

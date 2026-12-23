@@ -4,6 +4,7 @@ from importlib.resources import files
 from uuid import UUID
 
 import psycopg
+from psycopg import sql
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
@@ -40,6 +41,15 @@ def enqueue(conn: psycopg.Connection, repo: str) -> UUID:
     ]
 
 
+def start(conn: psycopg.Connection, repo: str) -> UUID:
+    """A run that the caller handles itself, so no worker takes it."""
+    return conn.execute(
+        "INSERT INTO runs (repo, status, started_at, attempts) "
+        "VALUES (%s, 'running', now(), %s) RETURNING id",
+        (repo, MAX_ATTEMPTS),
+    ).fetchone()["id"]
+
+
 def claim(conn: psycopg.Connection) -> dict | None:
     """Take the oldest waiting run, or one whose worker died."""
     conn.execute(
@@ -64,24 +74,85 @@ def claim(conn: psycopg.Connection) -> dict | None:
     ).fetchone()
 
 
-def finish(conn: psycopg.Connection, run_id: UUID, commit_sha: str, checks: list[dict]) -> None:
-    conn.execute(
-        "UPDATE runs SET status = 'done', commit_sha = %s, checks = %s, finished_at = now() "
-        "WHERE id = %s",
-        (commit_sha, Jsonb(checks), run_id),
+def finish(conn: psycopg.Connection, run_id: UUID, values: dict, findings: list[dict]) -> None:
+    """Store a finished review. `values` maps columns of `runs` to their content."""
+    columns = sql.SQL(", ").join(
+        sql.SQL("{} = {}").format(sql.Identifier(c), sql.Placeholder(c)) for c in values
     )
+    row = {c: Jsonb(v) if isinstance(v, (dict, list)) else v for c, v in values.items()}
+    with conn.transaction(), conn.cursor() as cur:
+        cur.execute(
+            sql.SQL(
+                "UPDATE runs SET status = 'done', finished_at = now(), {} WHERE id = %(run_id)s"
+            ).format(columns),
+            {**row, "run_id": run_id},
+        )
+        cur.executemany(
+            "INSERT INTO findings (run_id, category, criterion, kind, title, detail, evidence) "
+            "VALUES (%(run_id)s, %(category)s, %(criterion)s, %(kind)s, %(title)s, %(detail)s, "
+            "%(evidence)s)",
+            [{**f, "run_id": run_id, "evidence": Jsonb(f["evidence"])} for f in findings],
+        )
+        if values.get("private"):  # don't keep private code around
+            cur.execute("DELETE FROM chunks WHERE run_id = %s", (run_id,))
 
 
-def fail(conn: psycopg.Connection, run_id: UUID, error: str) -> None:
+def reuse(conn: psycopg.Connection, run_id: UUID, repo: str, commit_sha: str, version: str) -> bool:
+    """Answer a run with the saved review of the same commit, at no cost."""
+    saved = conn.execute(
+        "SELECT id FROM runs WHERE status = 'done' AND lower(repo) = lower(%s) "
+        "AND commit_sha = %s AND version = %s ORDER BY finished_at DESC LIMIT 1",
+        (repo, commit_sha, version),
+    ).fetchone()
+    if saved is None:
+        return False
+    with conn.transaction():
+        conn.execute(
+            """
+            UPDATE runs r SET status = 'done', finished_at = now(), cost_usd = 0, usage = '[]',
+                repo = s.repo, commit_sha = s.commit_sha, version = s.version,
+                private = s.private, checks = s.checks, score = s.score, scores = s.scores,
+                ratings = s.ratings, summary = s.summary, fixes = s.fixes, report = s.report
+            FROM runs s WHERE r.id = %s AND s.id = %s
+            """,
+            (run_id, saved["id"]),
+        )
+        conn.execute(
+            "INSERT INTO findings (run_id, category, criterion, kind, title, detail, evidence) "
+            "SELECT %s, category, criterion, kind, title, detail, evidence FROM findings "
+            "WHERE run_id = %s ORDER BY id",
+            (run_id, saved["id"]),
+        )
+    return True
+
+
+def fail(
+    conn: psycopg.Connection,
+    run_id: UUID,
+    error: str,
+    cost_usd: float = 0,
+    usage: list | None = None,
+) -> None:
     conn.execute(
-        "UPDATE runs SET status = 'failed', error = %s, finished_at = now() WHERE id = %s",
-        (error, run_id),
+        "UPDATE runs SET status = 'failed', error = %s, cost_usd = %s, usage = %s, "
+        "finished_at = now() WHERE id = %s",
+        (error, cost_usd, Jsonb(usage or []), run_id),
     )
+    conn.execute("DELETE FROM chunks WHERE run_id = %s", (run_id,))
 
 
 def get_run(conn: psycopg.Connection, run_id: UUID) -> dict | None:
-    return conn.execute(
-        "SELECT id, repo, commit_sha, status, error, checks, created_at, finished_at "
-        "FROM runs WHERE id = %s",
+    """A run with its findings. Private runs are never returned."""
+    run = conn.execute(
+        "SELECT id, repo, commit_sha, status, error, score, scores, ratings, summary, fixes, "
+        "checks, cost_usd::float8 AS cost_usd, report, created_at, finished_at "
+        "FROM runs WHERE id = %s AND NOT private",
         (run_id,),
     ).fetchone()
+    if run is not None:
+        run["findings"] = conn.execute(
+            "SELECT category, criterion, kind, title, detail, evidence FROM findings "
+            "WHERE run_id = %s ORDER BY id",
+            (run_id,),
+        ).fetchall()
+    return run

@@ -1,13 +1,22 @@
 import os
+from dataclasses import replace
+from uuid import uuid4
 
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
-from plumbline.github.reader import RepoError
+from plumbline.domain.chunking import Chunk
+from plumbline.github.reader import Head, RepoError
+from plumbline.retrieval.base import Query
+from plumbline.retrieval.postgres import PostgresRetriever
+from plumbline.service import Reviewer
 from plumbline.store import db
+from plumbline.store.reports import DiskReports
 from plumbline.worker import process_one
+from tests.fakes import FakeEmbedder, FakeModel
 from tests.helpers import repo
+from tests.unit.test_checks import GOOD
 
 URL = os.environ.get("PLUMBLINE_TEST_DATABASE_URL", "")
 pytestmark = [
@@ -35,13 +44,28 @@ def conn(url):
 
 
 class FakeReader:
-    def __init__(self, error=None):
+    def __init__(self, error=None, private=False):
         self.error = error
+        self.snapshot = replace(repo(GOOD), private=private)
 
-    def read(self, name):
+    def head(self, name, *, allow_private=False):
         if self.error:
             raise self.error
-        return repo({"README.md": f"# {name}"})
+        return Head("owner/name", self.snapshot.private, self.snapshot.commits)
+
+    def read_at(self, head):
+        return replace(self.snapshot, commit_sha=head.sha)
+
+
+@pytest.fixture
+def reviewer(conn, tmp_path):
+    def make(reader=None, model=None):
+        retriever = PostgresRetriever(conn, FakeEmbedder())
+        retriever.index_guides()
+        reports = DiskReports(str(tmp_path))
+        return Reviewer(conn, reader or FakeReader(), retriever, model or FakeModel(), reports, 1.0)
+
+    return make
 
 
 def test_migrations_run_once(conn):
@@ -71,15 +95,16 @@ def test_abandoned_run_is_retried_then_given_up(conn):
         (RuntimeError("internal detail"), "Something went wrong"),
     ],
 )
-def test_worker_errors_are_safe_to_show(conn, error, shown):
+def test_worker_errors_are_safe_to_show(conn, reviewer, error, shown):
     run_id = db.enqueue(conn, "o/a")
-    assert process_one(conn, FakeReader(error))
+    assert process_one(conn, lambda: reviewer(FakeReader(error)))
     run = db.get_run(conn, run_id)
     assert run["status"] == "failed"
     assert run["error"].startswith(shown)
 
 
-def test_api_from_request_to_result(conn, url, monkeypatch):
+def test_api_from_request_to_result(conn, url, reviewer, tmp_path, monkeypatch):
+    monkeypatch.setenv("PLUMBLINE_REPORTS_DIR", str(tmp_path))
     monkeypatch.setenv("PLUMBLINE_DATABASE_URL", url)
     from plumbline.web.app import app
 
@@ -88,7 +113,55 @@ def test_api_from_request_to_result(conn, url, monkeypatch):
         assert client.post("/api/runs", json={"repo": "https://evil.com/a/b"}).status_code == 422
         run_id = client.post("/api/runs", json={"repo": "https://github.com/o/r"}).json()["id"]
         assert client.get(f"/api/runs/{run_id}").json()["status"] == "queued"
-        assert process_one(conn, FakeReader())
+        assert client.get(f"/api/runs/{run_id}/report.md").status_code == 404
+        assert process_one(conn, reviewer)
         done = client.get(f"/api/runs/{run_id}").json()
         assert done["status"] == "done"
         assert len(done["checks"]) == 20
+        assert done["findings"][0]["evidence"]["quote"]
+        report = client.get(f"/api/runs/{run_id}/report.md").text
+        assert report.startswith("# Readiness report: owner/name")
+
+
+def test_unchanged_commit_is_answered_for_free(conn, reviewer):
+    model = FakeModel()
+    ids = [db.start(conn, "Owner/Name") for _ in range(2)]
+    for run_id in ids:
+        assert reviewer(model=model).run(run_id, "Owner/Name")
+    assert len(model.calls) == 6
+    first, second = (db.get_run(conn, i) for i in ids)
+    assert first["cost_usd"] > 0
+    assert second["cost_usd"] == 0
+    for key in ("score", "scores", "findings", "report", "summary"):
+        assert first[key] == second[key]
+
+
+def test_private_run_is_hidden_and_its_code_is_not_kept(conn, reviewer):
+    run_id = db.start(conn, "owner/name")
+    assert reviewer(FakeReader(private=True)).run(run_id, "owner/name", allow_private=True)
+    assert db.get_run(conn, run_id) is None
+    left = conn.execute("SELECT count(*) AS n FROM chunks WHERE run_id = %s", (run_id,))
+    assert left.fetchone()["n"] == 0
+
+
+def test_search_finds_by_meaning_and_by_word_and_stays_in_its_run(conn):
+    retriever = PostgresRetriever(conn, FakeEmbedder())
+    mine, other = db.start(conn, "o/a"), db.start(conn, "o/b")
+    chunks = [
+        Chunk("docs/pay.md", 1, "refund payment rules"),
+        Chunk("docs/log.md", 1, "logging levels"),
+        Chunk("src/pay.py", 1, "refund payment code"),
+    ]
+    retriever.index(mine, chunks)
+    retriever.index(other, [Chunk("docs/x.md", 1, "refund payment rules elsewhere")])
+    found = retriever.search(mine, [Query("refund payment", "^docs/", 1)])
+    assert [c.path for c in found] == ["docs/pay.md"]
+    assert retriever.search(uuid4(), [Query("refund payment")]) == []
+    assert retriever.search(mine, [Query("'\"; & | ! :* (")]) is not None
+
+
+def test_guides_are_loaded_once(conn):
+    retriever = PostgresRetriever(conn, FakeEmbedder())
+    assert retriever.index_guides()
+    assert not retriever.index_guides()
+    assert "deploy-safety.md" in {c.path for c in retriever.guides("rollback deploy script", 3)}

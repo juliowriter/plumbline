@@ -11,3 +11,4 @@ reports/
 .git
 tests/__pycache__
 local.mk
+.aws-dev/

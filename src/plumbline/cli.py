@@ -9,6 +9,7 @@ from plumbline.domain.checks import run_checks
 from plumbline.domain.models import Category, CheckResult, Evidence, EvidenceKind, RepoSnapshot
 from plumbline.domain.scoring import cap
 from plumbline.github.reader import GitHubReader, RepoError
+from plumbline.providers.base import ModelError
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 
@@ -65,3 +66,40 @@ def check(
         typer.echo(json.dumps([asdict(r) for r in results], indent=2))
     else:
         _print(snapshot, results)
+
+
+@app.command()
+def review(
+    repo: Annotated[str, typer.Argument(help="owner/name or a GitHub URL")],
+    allow_private: Annotated[bool, typer.Option(help="Allow a private repository")] = False,
+) -> None:
+    """Run a full review and print the report. Needs the database, Claude and Bedrock."""
+    from plumbline.service import make_reviewer
+    from plumbline.store import db
+    from plumbline.store.reports import DiskReports
+
+    settings = Settings()
+    with (
+        db.connect(settings.database_url.get_secret_value()) as conn,
+        GitHubReader(settings.github_token.get_secret_value()) as reader,
+    ):
+        db.migrate(conn)
+        try:
+            reviewer = make_reviewer(settings, conn, reader)
+        except ModelError as error:
+            typer.echo(f"Error: {error}", err=True)
+            raise typer.Exit(2) from error
+        run_id = db.start(conn, repo)
+        reviewer.run(run_id, repo, allow_private=allow_private)
+        run = conn.execute(
+            "SELECT status, error, report, cost_usd, finished_at - started_at AS took "
+            "FROM runs WHERE id = %s",
+            (run_id,),
+        ).fetchone()
+    if run["status"] != "done":
+        typer.echo(f"Error: {run['error']} (${run['cost_usd']:.4f})", err=True)
+        raise typer.Exit(1)
+    typer.echo(DiskReports(settings.reports_dir).load(run["report"]))
+    typer.echo(
+        f"Run {run_id}: ${run['cost_usd']:.4f}, {run['took'].total_seconds():.0f}s", err=True
+    )

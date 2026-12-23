@@ -29,6 +29,10 @@ services:
 
   api:
     <<: *app
+    environment:
+      <<: *env
+      PLUMBLINE_REPORTS_DIR: /reports
+    volumes: [reports:/reports]
     ports: ["127.0.0.1:8000:8000"]
     depends_on:
       db: { condition: service_healthy }
@@ -41,6 +45,12 @@ services:
   worker:
     <<: *app
     command: python -m plumbline.worker
+    environment:
+      <<: *env
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      PLUMBLINE_REPORTS_DIR: /reports
+      AWS_SHARED_CREDENTIALS_FILE: /aws/credentials
+    volumes: [reports:/reports, "./.aws-dev:/aws:ro"]
     depends_on:
       api: { condition: service_healthy }  # the API applies the migrations
     mem_limit: 768m
@@ -57,3 +67,4 @@ services:
 
 volumes:
   db:
+  reports:

@@ -4,7 +4,7 @@ REMOTE ?= set-REMOTE-in-local.mk
 REMOTE_DIR ?= /opt/plumbline
 RUN = ssh $(REMOTE) cd $(REMOTE_DIR) '&&'
 
-.PHONY: check lint test sync remote-up remote-test remote-logs remote-down
+.PHONY: check lint test sync remote-up remote-test remote-logs remote-down remote-keys remote-review test-live
 
 check: lint test  ## Everything that runs without Docker
 
@@ -15,8 +15,11 @@ lint:
 test:
 	uv run pytest
 
+test-live:  ## Prompt-injection test with the real model; costs a few cents
+	uv run pytest -m live tests/live
+
 sync:  ## Copy the code to the container server (its .env is never touched)
-	rsync -a --delete --exclude-from=.dockerignore --exclude=.env ./ $(REMOTE):$(REMOTE_DIR)/
+	rsync -a --delete --exclude-from=.dockerignore --exclude=.env --exclude=.aws-dev ./ $(REMOTE):$(REMOTE_DIR)/
 
 remote-up: sync
 	$(RUN) docker compose up -d --build --wait
@@ -29,3 +32,9 @@ remote-logs:
 
 remote-down:  ## Stops the containers and keeps the database
 	$(RUN) docker compose down
+
+remote-keys:  ## Send the Claude key and one-hour embedding credentials
+	REMOTE=$(REMOTE) REMOTE_DIR=$(REMOTE_DIR) scripts/remote-keys.sh
+
+remote-review: remote-keys  ## make remote-review REPO=owner/name
+	$(RUN) docker compose exec -T worker plumbline review $(REPO)

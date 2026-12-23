@@ -3,6 +3,7 @@
 import base64
 import re
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from urllib.parse import quote
 
 import httpx
@@ -29,6 +30,19 @@ def parse_repo(value: str) -> str:
     return f"{match.group(1)}/{match.group(2)}"
 
 
+@dataclass(frozen=True)
+class Head:
+    """The latest state of a repository, before any file is read."""
+
+    name: str
+    private: bool
+    commits: tuple[Commit, ...]
+
+    @property
+    def sha(self) -> str:
+        return self.commits[0].sha
+
+
 class GitHubReader:
     def __init__(
         self,
@@ -52,6 +66,9 @@ class GitHubReader:
         self._http.close()
 
     def read(self, repo: str, *, allow_private: bool = False) -> RepoSnapshot:
+        return self.read_at(self.head(repo, allow_private=allow_private))
+
+    def head(self, repo: str, *, allow_private: bool = False) -> Head:
         info = self._json(f"/repos/{parse_repo(repo)}")
         private = info.get("private") is not False
         if private and not allow_private:
@@ -61,9 +78,10 @@ class GitHubReader:
         log = self._json(f"/repos/{name}/commits?per_page=50")
         if not log:
             raise RepoError("The repository is empty")
-        commits = tuple(Commit(c["sha"], c["commit"]["message"]) for c in log)
-        sha = commits[0].sha
+        return Head(name, private, tuple(Commit(c["sha"], c["commit"]["message"]) for c in log))
 
+    def read_at(self, head: Head) -> RepoSnapshot:
+        name, sha = head.name, head.sha
         tree = self._json(f"/repos/{name}/git/trees/{sha}?recursive=1")
         blobs = {
             item["path"]: item for item in tree["tree"]
@@ -79,10 +97,10 @@ class GitHubReader:
         return RepoSnapshot(
             full_name=name,
             commit_sha=sha,
-            private=private,
+            private=head.private,
             paths=tuple(blobs),
             files={p: t for p, t in texts.items() if t is not None},
-            commits=commits,
+            commits=head.commits,
             tree_truncated=bool(tree.get("truncated")),
             unread=tuple(unread + [p for p, t in texts.items() if t is None]),
         )

@@ -52,7 +52,9 @@ A deploy script counts as a gate only when a failed test stops it: `set -e`, `&&
 
 ## Quality ratings
 
-The model will rate these 0-4 from milestone 2: `rules_coverage`, `rules_known_mistakes`, `docs_quality`, `docs_match_code`, `business_logic_covered`, `deploy_quality`, `history_quality`.
+The model rates these 0-4. `domain/rubric.py` defines every level: `rules_coverage`, `rules_known_mistakes`, `docs_quality`, `docs_match_code`, `business_logic_covered`, `deploy_quality`, `history_quality`.
+
+A rating without confirmed evidence is left out of the average. A criterion with nothing to rate is 0.
 
 ## Caps
 
@@ -80,5 +82,5 @@ At most 150 files, 100 KB per file and 1.5 MB in total. Order: rules and README;
 ## Known blind spots
 
 - Secrets are only searched for in the files read at one commit, not in history.
-- `deploy_smoke` and `deploy_rollback` look for words, not behavior. `deploy_quality` has to judge whether they work.
+- `deploy_smoke` and `deploy_rollback` look for words, not behavior. `deploy_quality` judges whether they work.
 - Only GitHub Actions workflows are examined for test gates.

@@ -4,6 +4,15 @@ Decisions made after the build brief, newest first. They win over the brief.
 
 ---
 
+## 2026-12-23 — A rating without evidence is not a rating
+When no quote for a criterion holds up after a second try, the criterion is left out of the average and named in the report. Scoring it 0 would punish the repository for the model's mistake.
+
+## 2026-12-23 — Guides ship inside the package
+They live in `src/plumbline/knowledge/`, not at the top level, so the container and any install always have them.
+
+## 2026-12-23 — The model provider retries declined requests
+Reviewed code can touch security topics. The provider's own fallback answers when Claude Sonnet declines a request.
+
 ## 2026-12-23 — Missing things are reported with the places searched
 "No CI" has no line to quote. Only fact checks may report something missing, with the paths searched as evidence. The model can't.
 

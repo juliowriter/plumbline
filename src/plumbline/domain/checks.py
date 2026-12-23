@@ -8,7 +8,7 @@ from urllib.parse import unquote
 from plumbline.domain import commands, selection
 from plumbline.domain.evidence import absence, first_line, line_evidence
 from plumbline.domain.models import Category, CheckResult, Evidence, EvidenceKind, RepoSnapshot
-from plumbline.domain.secrets import find_secrets
+from plumbline.domain.secrets import find_secrets, redact
 
 FENCE = re.compile(r"^\s*(```|~~~)", re.M)
 HEADING = re.compile(r"^#{1,4}\s+\S", re.M)
@@ -598,4 +598,6 @@ CHECKS: tuple[Callable[[RepoSnapshot], CheckResult], ...] = (
 
 
 def run_checks(repo: RepoSnapshot) -> list[CheckResult]:
-    return [check(repo) for check in CHECKS]
+    """Run every check. Only `no_secrets` sees the real text, so no other can quote a secret."""
+    safe = redact(repo)
+    return [check(repo if check is no_secrets else safe) for check in CHECKS]

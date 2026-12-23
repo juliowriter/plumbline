@@ -14,3 +14,9 @@ What was checked on the account on 2026-12-23, before designing the deployment.
 A simulation shows what policies allow, not that a service will work. Milestone 4 has to confirm it.
 
 When simulating policies, always pass `aws:RequestedRegion`. Without it, the Region policy denies services that really are allowed.
+
+## Resources created
+
+| Resource | Purpose |
+|---|---|
+| IAM role `plumbline-embeddings` | Development only. May invoke Titan embeddings and nothing else; assumed for one hour by `scripts/remote-keys.sh` |

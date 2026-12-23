@@ -6,7 +6,7 @@ Where Plumbline runs and how it is configured.
 
 | Document | Description |
 |----------|-------------|
-| [SETUP.md](SETUP.md) | First-time setup, the container server, opening the API from your computer, settings, memory limits, CI |
+| [SETUP.md](SETUP.md) | First-time setup, the container server, opening the API from your computer, running a full review, development keys, settings, memory limits, CI |
 
 ## Quick Reference
 - Code and git live on the development server; containers run on a separate container server

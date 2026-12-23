@@ -1,10 +1,10 @@
 # Plumbline - Project Configuration
 
 Scores how ready a GitHub repository is for AI-assisted development, with evidence for every finding and fixes in priority order.
-Python 3.12 · FastAPI · PostgreSQL 16 + pgvector · httpx · uv · ruff · pytest. Planned: LangGraph, Claude, Bedrock embeddings, AWS, Azure AI Search.
+Python 3.12 · FastAPI · PostgreSQL 16 + pgvector · httpx · LangGraph · Claude · Titan embeddings on Bedrock · uv · ruff · pytest. Planned: AWS hosting, Azure AI Search.
 
 - Spec: `docs/repo_readiness_reviewer_build_brief.md`. Decisions made since then win: `docs/project_notes/decisions.md`
-- Status: milestone 1 of 5 (fact checks, API, worker). No model calls yet
+- Status: milestone 2 of 5 (fact checks, AI review, API, worker). Next: evaluation
 
 ## Rules
 - **Never clone or run reviewed code.** Read it through the GitHub API, within the limits in `domain/selection.py`.
@@ -22,6 +22,8 @@ make check                          # lint + unit tests; run before every commit
 uv run plumbline check owner/name   # fact checks on one repository
 make remote-test                    # all tests, with PostgreSQL, on the container server
 make remote-up                      # build and start API, worker and database there
+make remote-review REPO=owner/name  # full review there; spends money
+make test-live                      # injection test with the real model; a few cents
 make remote-logs                    # recent logs
 ```
 Containers never run on the development server, which has too little memory. Setup: `docs/environments/SETUP.md`.
@@ -32,7 +34,7 @@ Navigate `docs/` for detailed context before executing tasks.
 
 | Category | Path | Covers |
 |----------|------|--------|
-| Architecture | `docs/architecture/` | Modules, how a review flows from request to result, the `runs` table and queue, API routes |
+| Architecture | `docs/architecture/` | Modules, the review graph, cost limit, database tables and queue, API routes |
 | Scoring | `docs/scoring/` | Every fact check and its 0-4 steps, score caps, evidence types, file selection limits |
 | Environments | `docs/environments/` | Local setup, container server, memory limits, settings, CI |
 | AWS | `docs/aws/` | AWS account rules (**read before any AWS work**), what was confirmed to work, Region |
@@ -54,6 +56,7 @@ Navigate `docs/` for detailed context before executing tasks.
 
 ## Critical Gotchas
 - Golden-set repos are hand-scored **before** any tool result is shown to the owner. Don't paste scores for candidate repos into chat
+- Raise `REVIEW_VERSION` in `service.py` when checks, prompts, guides or scoring change, or saved reports are reused
 - YAML reads a bare `on:` in workflows as `True`; `domain/commands.py` handles both
 - Tests must not contain realistic keys: build them from parts at run time, or the checker flags this repo
 - `make sync` deletes remote files that no longer exist here, except the remote `.env`

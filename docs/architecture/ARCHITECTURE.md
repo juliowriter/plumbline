@@ -15,18 +15,50 @@ What each module does and how a review moves through the system. Read before add
 | `domain/secrets.py` | Finds committed credentials without repeating them |
 | `domain/evidence.py` | Builds evidence and confirms that it exists |
 | `domain/scoring.py` | Caps, category scores and the total |
+| `domain/rubric.py` | The seven quality criteria with a definition for each score |
+| `domain/findings.py` | Confirms the model's quotes and finds their lines |
+| `domain/chunking.py` | Splits files into pieces for search |
+| `domain/budget.py` | Reserves money before each model call |
+| `domain/report.py` | Builds the Markdown report and escapes repository text |
+| `agent/graph.py`, `agent/prompts.py` | The review graph, prompts, search queries and answer shapes |
+| `knowledge/` | Seven guides on what good looks like, given to the model |
+| `providers/` | Claude and Titan embeddings behind the interfaces in `base.py` |
+| `retrieval/` | `Retriever` interface and hybrid search in PostgreSQL |
+| `service.py` | Runs one review: saved report, graph, storage, errors |
 | `github/reader.py` | Validates the address and reads a repository through the API |
-| `store/db.py` | Migrations and the run queue |
+| `store/db.py` | Migrations, run queue and saved reviews |
+| `store/reports.py` | Markdown reports, on disk for now |
 | `web/app.py` | FastAPI routes |
 | `worker.py` | Takes runs from the queue |
-| `cli.py` | `plumbline check` |
+| `cli.py` | `plumbline check` and `plumbline review` |
 
 ## Review flow
 
 1. `POST /api/runs` checks the address and adds a row to `runs`.
 2. The worker claims the oldest waiting row.
-3. `GitHubReader.read` refuses private repositories, then reads the file tree, 50 commits and the selected files, all at one commit.
-4. `run_checks` produces the results, which are stored as JSON.
+3. `GitHubReader.head` refuses private repositories and finds the latest commit. If a finished review exists for the same commit and version, it is copied at no cost.
+4. Otherwise the graph runs:
+
+| Node | Does |
+|---|---|
+| `fetch_repo` | Reads the file tree, 50 commits and the selected files, all at one commit |
+| `index` | Hides secrets, splits files and stores their embeddings |
+| `static_checks` | Runs the fact checks. The last node that sees the original text |
+| `assess` | One model call per category, in parallel: ratings and findings |
+| `verify` | Drops findings whose quote isn't in the file. Sends a category back once when fewer than half survive or a criterion has none |
+| `synthesize` | Code calculates the scores; the model writes the summary and fixes, which must point to known problems |
+| `save` | Stores the review and the report |
+
+- A criterion with nothing to rate gets 0 without a model call. One without confirmed evidence is not rated and is listed in the report.
+- Raise `REVIEW_VERSION` in `service.py` when checks, prompts, guides or scoring change. Otherwise old reports are reused.
+
+## Cost
+
+`Budget` reserves the worst case before each call and waits for running calls to settle. A review that would pass `PLUMBLINE_REVIEW_LIMIT_USD` stops and fails without a score. Prices are in `providers/claude.py`. Embedding cost is not counted; it is a small fraction of a cent.
+
+## Untrusted content
+
+Repository text goes to the model as JSON data under one key, the model has no tools, and quotes and fix references are checked in code. `tests/unit/test_agent.py` covers a model that obeys a hostile repository; `make test-live` asks the real model.
 
 ## API
 
@@ -34,7 +66,8 @@ What each module does and how a review moves through the system. Read before add
 |---|---|
 | `GET /healthz` | 200 when the database and its tables answer |
 | `POST /api/runs` `{"repo": "..."}` | 202 with `id`; 422 for a bad address |
-| `GET /api/runs/{id}` | Status, error and checks; 404 when unknown |
+| `GET /api/runs/{id}` | Status, scores, findings, fixes and checks; 404 when unknown or private |
+| `GET /api/runs/{id}/report.md` | The Markdown report |
 
 The API has no rate limit yet, so it must not be exposed to the internet before milestone 4.
 
@@ -42,10 +75,14 @@ The API has no rate limit yet, so it must not be exposed to the internet before 
 
 - The `runs` table is the queue. `FOR UPDATE SKIP LOCKED` stops two workers from taking the same row.
 - A run still `running` after 15 minutes is taken again, up to 3 attempts, then marked `failed`.
-- `RepoError` messages are written for users and stored as they are. Any other error is logged, and the user sees a general message.
+- `RepoError`, `ModelError` and `BudgetExceeded` messages are written for users and stored as they are. For any other error only its type is logged, because the text could hold repository content, and the user sees a general message.
 
 ## Database
 
 Migrations are SQL files in `store/migrations/`, applied in name order under a lock. Never edit one that has been applied; add a new file.
 
-`runs`: `id`, `repo`, `commit_sha`, `status` (`queued`, `running`, `done`, `failed`), `attempts`, `error`, `checks` (JSON), `created_at`, `started_at`, `finished_at`.
+`runs`: `id`, `repo`, `commit_sha`, `status` (`queued`, `running`, `done`, `failed`), `attempts`, `error`, `checks` (JSON), `version`, `private`, `score`, `scores`, `ratings`, `summary`, `fixes`, `usage`, `cost_usd`, `report`, `created_at`, `started_at`, `finished_at`.
+
+`findings`: one row per confirmed finding, with its evidence as JSON.
+
+`chunks`: searchable pieces with a 1024-number embedding and a full-text column. `run_id` is empty for the guides, which are reloaded only when they change. Pieces of private or failed runs are deleted.

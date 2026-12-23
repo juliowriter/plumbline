@@ -13,7 +13,7 @@ COPY tests ./tests
 CMD ["pytest"]
 
 FROM python:3.12.16-slim-bookworm AS app
-RUN useradd --system --uid 10001 plumbline
+RUN useradd --system --uid 10001 plumbline && install -d -o plumbline /reports
 WORKDIR /app
 COPY --from=base /app/.venv /app/.venv
 ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1

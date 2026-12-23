@@ -4,14 +4,10 @@ import math
 from collections.abc import Iterable, Mapping
 
 from plumbline.domain.models import Category, CheckResult
+from plumbline.domain.rubric import criteria_for
 
-# What the model rates, 0-4. Code cannot judge these.
 QUALITY_CRITERIA: dict[Category, tuple[str, ...]] = {
-    Category.PROJECT_RULES: ("rules_coverage", "rules_known_mistakes"),
-    Category.DOCUMENTATION: ("docs_quality", "docs_match_code"),
-    Category.TESTS: ("business_logic_covered",),
-    Category.DEPLOY_SAFETY: ("deploy_quality",),
-    Category.CHANGE_HISTORY: ("history_quality",),
+    category: tuple(c.id for c in criteria_for(category)) for category in Category
 }
 
 
@@ -31,17 +27,22 @@ def cap(category: Category, checks: Iterable[CheckResult]) -> int:
 
 
 def category_score(
-    category: Category, checks: Iterable[CheckResult], ratings: Mapping[str, int]
+    category: Category, checks: Iterable[CheckResult], ratings: Mapping[str, int | None]
 ) -> int:
-    """Average of facts and ratings, rounded half up, then capped."""
+    """Average of facts and ratings, rounded half up, then capped.
+
+    A rating is None when its evidence didn't hold up. It is then left out.
+    """
     checks = list(checks)
     missing = [c for c in QUALITY_CRITERIA[category] if c not in ratings]
     if missing:
         raise ValueError(f"missing ratings for {category}: {', '.join(missing)}")
-    rated = [ratings[c] for c in QUALITY_CRITERIA[category]]
+    rated = [r for c in QUALITY_CRITERIA[category] if (r := ratings[c]) is not None]
     if any(not 0 <= r <= 4 for r in rated):
         raise ValueError("ratings must be between 0 and 4")
     values = [c.score for c in checks if c.category is category and c.score is not None] + rated
+    if not values:
+        return 0
     return min(cap(category, checks), math.floor(sum(values) / len(values) + 0.5))
 
 
