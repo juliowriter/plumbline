@@ -76,7 +76,7 @@ def test_nothing_runs_before_every_repository_is_scored(golden, monkeypatch):
 
 def test_scoring_saves_goes_back_and_resumes(golden, monkeypatch, capsys):
     fact = {"files": 1, "kinds": [["py", 1]], "commits": 1, "last_change": "2026-01-01",
-            "top": ["a.py"], "markdown": 0, "names with test": [],
+            "top": ["a.py"], "markdown": 0, sheet.RULES: [], "names with test": [],
             "names with deploy or workflow": []}  # fmt: skip
     monkeypatch.setattr(sheet, "prepare", lambda todo: {c.alias: fact for c in todo})
     monkeypatch.setattr("sys.argv", ["sheet"])
@@ -103,3 +103,19 @@ def test_every_category_defines_all_scores():
 def test_private_repositories_are_never_listed_in_git():
     listed = json.loads(cases.PUBLIC.read_text()) if cases.PUBLIC.exists() else []
     assert all("private" not in c for c in listed)
+
+
+def test_gate_stops_on_worse_scores_and_missing_results(golden, monkeypatch):
+    monkeypatch.setattr(report, "GATE_REPOS", ("a", "b"))
+    monkeypatch.setattr(report, "RESULTS", golden)
+    monkeypatch.setattr(report, "BASELINE", golden / "baseline.json")
+    good = [case("a", 3), case("b", 3)]
+    saved = {"cases": [{**c, "hand": scores(3)} for c in good]}
+    cases.write_json(golden / "reviews-tuning.json", saved)
+    report.baseline()
+    monkeypatch.setattr(report, "_run", lambda *_: good)
+    report.gate(["x"])
+    for bad in ([case("a", 1), case("b", 3)], [case("a", 3)]):
+        monkeypatch.setattr(report, "_run", lambda *_, bad=bad: bad)
+        with pytest.raises(SystemExit, match="got worse"):
+            report.gate(["x"])

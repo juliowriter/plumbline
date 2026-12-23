@@ -15,6 +15,8 @@ from plumbline.github.reader import GitHubReader
 
 HELP = "0-4 to score, Enter to keep the current score, b to go back, n for the next repo, q to stop"
 
+RULES = "names of AI rules files"
+
 
 def facts(reader: GitHubReader, case: Case) -> dict:
     """Counts and places only, straight from the file list. No check runs here."""
@@ -33,6 +35,7 @@ def facts(reader: GitHubReader, case: Case) -> dict:
         "last_change": head.date[:10],
         "top": sorted({p.split("/")[0] + ("/" if "/" in p else "") for p in paths})[:40],
         "markdown": sum(low.endswith((".md", ".mdx", ".rst")) for _, low in lower),
+        RULES: where("claude.md", "agents.md", "gemini.md", ".cursor", "copilot-instructions"),
         "names with test": where("test", "spec."),
         "names with deploy or workflow": where("deploy", ".github/workflows/"),
     }
@@ -40,7 +43,10 @@ def facts(reader: GitHubReader, case: Case) -> dict:
 
 def prepare(todo: list[Case]) -> dict:
     known = cases.read_json(cases.FACTS)
-    missing = [c for c in todo if known.get(c.alias, {}).get("sha") != c.sha]
+    missing = [
+        c for c in todo
+        if known.get(c.alias, {}).get("sha") != c.sha or RULES not in known[c.alias]
+    ]  # fmt: skip
     if missing:
         print(f"Reading the file lists of {len(missing)} repositories...")
         with (
@@ -65,7 +71,7 @@ def show(case: Case, place: str, f: dict) -> None:
     print(f"  {f['files']} files ({kinds}); {f['markdown']} are documents")
     print(f"  {f['commits']} commits, the last on {f['last_change']}")
     print(f"  Top level: {' '.join(f['top'])}")
-    for label in ("names with test", "names with deploy or workflow"):
+    for label in (RULES, "names with test", "names with deploy or workflow"):
         print(f"  {label.capitalize()}: {', '.join(f[label]) or 'none'}")
 
 

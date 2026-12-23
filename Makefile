@@ -35,6 +35,7 @@ remote-down:  ## Stops the containers and keeps the database
 
 remote-keys:  ## Send the Claude key and one-hour embedding credentials
 	REMOTE=$(REMOTE) REMOTE_DIR=$(REMOTE_DIR) scripts/remote-keys.sh
+	$(RUN) docker compose up -d --wait  # restarts only what has new settings
 
 remote-review: remote-keys  ## make remote-review REPO=owner/name
 	$(RUN) docker compose exec -T worker plumbline review $(REPO)

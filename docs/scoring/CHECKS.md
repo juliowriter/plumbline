@@ -78,7 +78,7 @@ A deploy script counts as a gate only when a failed test stops it: `set -e`, `&&
 |---|---|
 | `decision_log`, `change_log` | Entries: 5 or more 4, 3 or more 3, any 2, none 0 |
 | `lockfile` | 4 with a lockfile, 0 for dependencies without one |
-| `commit_messages` | Share of the last 50 that say what changed: 95% 4, 80% 3, 60% 2, 30% 1 |
+| `commit_messages` | Share of the last 50 that say what changed: 95% 4, 80% 3, 60% 2, 30% 1. Not scored with fewer than 5 commits |
 
 Entries are looked for in several places and added up:
 

@@ -4,6 +4,8 @@ Fixed bugs that taught something reusable, newest first.
 
 ---
 
+- **Reviews used up GitHub's hourly limit.** Reading one file per request took about 150 requests a review, and the limit is shared by all of a user's tokens. Files are now read 50 at a time through GraphQL.
+- **New keys didn't reach a running worker.** Compose reads `.env` only when it creates a container, so nothing was traced. `make remote-keys` now applies them.
 - **Common words decided searches.** The word search has no language, so "the" and "how" counted and long marketing texts won. They are now skipped. Asking questions with known answers found it.
 - **Generated rules counted as documentation.** Next.js writes an `AGENTS.md` with its own advice, which looked like a project document. Text between a framework's markers is now ignored. Comparing old and new results on real projects found it; the unit tests didn't.
 - **Fact checks could quote a secret.** Only the secrets check hid values; another check could quote the same line, such as a commit message or a heading. Every other check now gets a copy with secrets hidden.

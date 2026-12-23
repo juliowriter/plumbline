@@ -1,0 +1,93 @@
+{
+  "hand": {
+    "santa.tyo.ai": {
+      "project_rules": 4,
+      "documentation": 4,
+      "tests": 2,
+      "deploy_safety": 3,
+      "change_history": 4
+    },
+    "jrocha-framework": {
+      "project_rules": 0,
+      "documentation": 0,
+      "tests": 0,
+      "deploy_safety": 0,
+      "change_history": 0
+    },
+    "webimages-converter": {
+      "project_rules": 4,
+      "documentation": 4,
+      "tests": 4,
+      "deploy_safety": 4,
+      "change_history": 4
+    },
+    "jobapply": {
+      "project_rules": 4,
+      "documentation": 4,
+      "tests": 4,
+      "deploy_safety": 4,
+      "change_history": 4
+    },
+    "app.closetcellar.com": {
+      "project_rules": 4,
+      "documentation": 4,
+      "tests": 4,
+      "deploy_safety": 4,
+      "change_history": 4
+    }
+  },
+  "summary": {
+    "repositories": 5,
+    "failed": 0,
+    "groups": {
+      "tuning": {
+        "cells": 25,
+        "within_one": 0.76,
+        "exact": 0.52,
+        "average_difference": -0.68,
+        "best_constant": 0.8
+      }
+    },
+    "categories": {
+      "project_rules": {
+        "cells": 5,
+        "within_one": 0.8,
+        "exact": 0.8,
+        "average_difference": -0.8,
+        "best_constant": 0.8
+      },
+      "documentation": {
+        "cells": 5,
+        "within_one": 1.0,
+        "exact": 0.8,
+        "average_difference": -0.2,
+        "best_constant": 0.8
+      },
+      "tests": {
+        "cells": 5,
+        "within_one": 0.4,
+        "exact": 0.4,
+        "average_difference": -1.2,
+        "best_constant": 0.8
+      },
+      "deploy_safety": {
+        "cells": 5,
+        "within_one": 0.8,
+        "exact": 0.2,
+        "average_difference": -0.8,
+        "best_constant": 0.8
+      },
+      "change_history": {
+        "cells": 5,
+        "within_one": 0.8,
+        "exact": 0.4,
+        "average_difference": -0.4,
+        "best_constant": 0.8
+      }
+    },
+    "evidence": 180,
+    "evidence_valid": 1.0,
+    "average_cost_usd": 0.1522404,
+    "median_seconds": 94.525077
+  }
+}

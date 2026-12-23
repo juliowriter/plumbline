@@ -22,7 +22,7 @@ from plumbline.tracing import LangfuseTrace, NoTrace, Trace, make_client
 log = logging.getLogger("plumbline.review")
 
 # Raise this when checks, prompts, guides or scoring change, so saved reports are not reused.
-REVIEW_VERSION = "5"
+REVIEW_VERSION = "6"
 
 
 class Reviewer:

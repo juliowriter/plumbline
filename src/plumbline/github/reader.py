@@ -12,11 +12,14 @@ from plumbline.domain.models import Commit, Release, RepoSnapshot
 from plumbline.domain.selection import Limits, select_files
 
 API = "https://api.github.com"
+BATCH = 50  # files per request
 RAW = "https://raw.githubusercontent.com"
 REPO = re.compile(
     r"^(?:https?://(?:www\.)?github\.com/)?"
     r"([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))/([A-Za-z0-9._-]{1,100}?)(?:\.git)?/?$"
 )
+
+LIMITED = "GitHub's request limit was reached; try again later"
 
 
 class RepoError(Exception):
@@ -105,12 +108,8 @@ class GitHubReader:
         }  # fmt: skip
         chosen, unread = select_files({p: b.get("size", 0) for p, b in blobs.items()}, self._limits)
 
-        def fetch(path: str) -> str | None:
-            return self._content(name, sha, path, blobs[path]["sha"])
-
         releases = self._json(f"/repos/{name}/releases?per_page=30")
-        with ThreadPoolExecutor(max_workers=8) as pool:
-            texts = dict(zip(chosen, pool.map(fetch, chosen), strict=True))
+        texts = self._texts(name, sha, {p: blobs[p]["sha"] for p in chosen})
         return RepoSnapshot(
             full_name=name,
             commit_sha=sha,
@@ -124,6 +123,48 @@ class GitHubReader:
             tree_truncated=bool(tree.get("truncated")),
             unread=tuple(unread + [p for p, t in texts.items() if t is None]),
         )
+
+    def _texts(self, name: str, sha: str, wanted: dict[str, str]) -> dict[str, str | None]:
+        """Text by path, or None for binary files."""
+        found: dict[str, str | None] = {}
+        if self._token:  # many files per request; one each would use up the hourly limit
+            paths = list(wanted)
+            groups = [paths[i : i + BATCH] for i in range(0, len(paths), BATCH)]
+            with ThreadPoolExecutor(max_workers=3) as pool:
+                for part in pool.map(
+                    lambda g: self._batch(name, {p: wanted[p] for p in g}), groups
+                ):
+                    found |= part
+        rest = [p for p in wanted if p not in found]
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            found |= zip(
+                rest, pool.map(lambda p: self._content(name, sha, p, wanted[p]), rest), strict=True
+            )
+        return {p: found[p] for p in wanted}
+
+    def _batch(self, name: str, wanted: dict[str, str]) -> dict[str, str | None]:
+        """Leaves out files that GitHub cuts short or can't show as text."""
+        owner, _, repo = name.partition("/")
+        fields = " ".join(
+            f'f{i}: object(oid: "{oid}") {{ ... on Blob {{ text isBinary isTruncated }} }}'
+            for i, oid in enumerate(wanted.values())
+        )
+        query = (
+            f"query($o: String!, $r: String!) {{ repository(owner: $o, name: $r) {{ {fields} }} }}"
+        )
+        body = {"query": query, "variables": {"o": owner, "r": repo}}
+        answer = self._send("POST", f"{API}/graphql", json=body).json()
+        if any(e.get("type") == "RATE_LIMITED" for e in answer.get("errors", ())):
+            raise RepoError(LIMITED)
+        blobs = (answer.get("data") or {}).get("repository") or {}
+        found: dict[str, str | None] = {}
+        for i, path in enumerate(wanted):
+            blob = blobs.get(f"f{i}") or {}
+            if blob.get("isBinary"):
+                found[path] = None
+            elif blob.get("text") is not None and not blob.get("isTruncated"):
+                found[path] = blob["text"]
+        return found
 
     def _content(self, name: str, sha: str, path: str, blob: str) -> str | None:
         """File text, or None for binary files."""
@@ -139,8 +180,11 @@ class GitHubReader:
         return self._get(API + path).json()
 
     def _get(self, url: str) -> httpx.Response:
+        return self._send("GET", url)
+
+    def _send(self, method: str, url: str, **options) -> httpx.Response:
         try:
-            response = self._http.get(url)
+            response = self._http.request(method, url, **options)
         except httpx.HTTPError as error:
             raise RepoError("GitHub could not be reached") from error
         if response.status_code == 404:
@@ -150,7 +194,7 @@ class GitHubReader:
         if response.status_code == 429 or (
             response.status_code == 403 and response.headers.get("x-ratelimit-remaining") == "0"
         ):
-            raise RepoError("GitHub's request limit was reached; try again later")
+            raise RepoError(LIMITED)
         if response.status_code >= 400:
             raise RepoError(f"GitHub answered with an error ({response.status_code})")
         return response

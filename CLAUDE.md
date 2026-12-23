@@ -4,7 +4,7 @@ Scores how ready a GitHub repository is for AI-assisted development, with eviden
 Python 3.12 · FastAPI · PostgreSQL 16 + pgvector · httpx · LangGraph · Claude · Titan embeddings on Bedrock · uv · ruff · pytest. Planned: AWS hosting, Azure AI Search.
 
 - Spec: `docs/repo_readiness_reviewer_build_brief.md`. Decisions made since then win: `docs/project_notes/decisions.md`
-- Status: milestone 3 of 5 (evaluation) in progress; waiting for the owner's hand scores
+- Status: milestone 3 of 5 (evaluation) in progress; tuning group measured, held-out group not yet
 
 ## Rules
 - **Never clone or run reviewed code.** Read it through the GitHub API, within the limits in `domain/selection.py`.

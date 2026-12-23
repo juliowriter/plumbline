@@ -1,4 +1,6 @@
 import base64
+import json
+import re
 
 import httpx
 import pytest
@@ -30,6 +32,17 @@ def handler(private=False, blobs=None):
             ]
             tree.append({"path": "CLAUDE.md", "type": "blob", "mode": "120000", "sha": "link"})
             return httpx.Response(200, json={"tree": tree, "truncated": False})
+        if path == "/graphql":
+            query = json.loads(request.content)["query"]
+            answer = {}
+            for i, oid in enumerate(re.findall(r'oid: "([^"]+)"', query)):
+                binary = b"\0" in blobs[oid]
+                answer[f"f{i}"] = {
+                    "text": None if binary else blobs[oid].decode()[:20],
+                    "isBinary": binary,
+                    "isTruncated": len(blobs[oid]) > 20,
+                }
+            return httpx.Response(200, json={"data": {"repository": answer}})
         if "/git/blobs/" in path:
             content = base64.b64encode(blobs[path.split("/blobs/")[1]]).decode()
             return httpx.Response(200, json={"content": content})
@@ -46,6 +59,13 @@ def test_reads_text_and_skips_binaries_and_symlinks(token):
     assert r.unread == ("logo.py",)
     assert [(x.tag, x.notes) for x in r.releases] == [("v1", "Adds login")]
     assert "CLAUDE.md" not in r.paths
+
+
+def test_files_cut_short_by_a_batch_are_read_whole():
+    blobs = {f"src/a{i}.py": f"x = {i}".encode() for i in range(60)} | {"README.md": b"long " * 9}
+    with GitHubReader("t", transport=handler(blobs=blobs)) as reader:
+        files = reader.read("o/r").files
+    assert files == {p: b.decode() for p, b in blobs.items()}
 
 
 def test_private_repo_needs_explicit_permission():

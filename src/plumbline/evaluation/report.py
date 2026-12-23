@@ -2,6 +2,8 @@
 
 python -m plumbline.evaluation.report reviews tuning|held_out|all -- <command that runs a job>
 python -m plumbline.evaluation.report retrieval -- <command that runs a job>
+python -m plumbline.evaluation.report baseline
+python -m plumbline.evaluation.report gate -- <command that runs a job>
 """
 
 import json
@@ -15,6 +17,11 @@ from plumbline.evaluation import cases, metrics
 
 RESULTS = Path("evals/results")
 QUESTIONS = Path("evals/retrieval.json")
+BASELINE = Path("evals/baseline.json")
+GATE_REPOS = (
+    "santa.tyo.ai", "jrocha-framework", "webimages-converter", "jobapply", "app.closetcellar.com",
+)  # fmt: skip
+ALLOWED_DROP = 0.08  # two of the 25 scores; the model's ratings vary a little between runs
 
 
 def _run(command: list[str], job: dict) -> list[dict]:
@@ -66,10 +73,40 @@ def retrieval(command: list[str]) -> None:
             print(f"  rank {r['rank']}: {r['question']}")
 
 
+def baseline() -> None:
+    """Keep the latest tuning results of the public gate repositories as the reference."""
+    saved = json.loads((RESULTS / "reviews-tuning.json").read_text())["cases"]
+    chosen = [c for c in saved if c["alias"] in GATE_REPOS]
+    if len(chosen) != len(GATE_REPOS) or any("error" in c for c in chosen):
+        sys.exit("The tuning results don't cover every gate repository")
+    hand = {c["alias"]: c["hand"] for c in chosen}
+    cases.write_json(BASELINE, {"hand": hand, "summary": metrics.summarize(chosen, hand)})
+
+
+def gate(command: list[str]) -> None:
+    before = json.loads(BASELINE.read_text())
+    public = json.loads(cases.PUBLIC.read_text())
+    todo = [{**c, "private": False} for c in public if c["alias"] in GATE_REPOS]
+    results = _run(command, {"kind": "reviews", "cases": todo})
+    found = {r["alias"] for r in results}
+    results += [
+        {"alias": c["alias"], "group": c["group"], "error": "no result"}
+        for c in todo if c["alias"] not in found
+    ]  # fmt: skip
+    now = metrics.summarize(results, before["hand"])
+    print(json.dumps({"baseline": before["summary"], "now": now}, indent=2))
+    if problems := metrics.gate(now, before["summary"], ALLOWED_DROP):
+        sys.exit("The evaluation got worse:\n- " + "\n- ".join(problems))
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["baseline"]:
+        sys.exit(baseline())
     split = sys.argv.index("--")
     options, command = sys.argv[1:split], sys.argv[split + 1 :]
     if options[0] == "retrieval":
         retrieval(command)
+    elif options[0] == "gate":
+        gate(command)
     else:
         reviews(options[1], command)

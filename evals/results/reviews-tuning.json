@@ -1,0 +1,251 @@
+{
+  "date": "2026-12-23",
+  "summary": {
+    "repositories": 8,
+    "failed": 0,
+    "groups": {
+      "tuning": {
+        "cells": 40,
+        "within_one": 0.65,
+        "exact": 0.4,
+        "average_difference": -0.85,
+        "best_constant": 0.825
+      }
+    },
+    "categories": {
+      "project_rules": {
+        "cells": 8,
+        "within_one": 0.625,
+        "exact": 0.625,
+        "average_difference": -1.5,
+        "best_constant": 0.875
+      },
+      "documentation": {
+        "cells": 8,
+        "within_one": 1.0,
+        "exact": 0.75,
+        "average_difference": -0.25,
+        "best_constant": 0.875
+      },
+      "tests": {
+        "cells": 8,
+        "within_one": 0.25,
+        "exact": 0.25,
+        "average_difference": -1.5,
+        "best_constant": 0.875
+      },
+      "deploy_safety": {
+        "cells": 8,
+        "within_one": 0.75,
+        "exact": 0.125,
+        "average_difference": -1.125,
+        "best_constant": 0.875
+      },
+      "change_history": {
+        "cells": 8,
+        "within_one": 0.625,
+        "exact": 0.25,
+        "average_difference": 0.125,
+        "best_constant": 0.625
+      }
+    },
+    "evidence": 289,
+    "evidence_valid": 1.0,
+    "average_cost_usd": 0.153194,
+    "median_seconds": 94.525077
+  },
+  "cases": [
+    {
+      "alias": "santa.tyo.ai",
+      "group": "tuning",
+      "scores": {
+        "project_rules": 4,
+        "documentation": 4,
+        "tests": 2,
+        "deploy_safety": 3,
+        "change_history": 4
+      },
+      "total": 85,
+      "evidence": 42,
+      "valid": 42,
+      "cost_usd": 0.171934,
+      "seconds": 36.577936,
+      "version": "5:claude-sonnet-5-6",
+      "hand": {
+        "project_rules": 4,
+        "documentation": 4,
+        "tests": 2,
+        "deploy_safety": 3,
+        "change_history": 4
+      }
+    },
+    {
+      "alias": "jrocha-framework",
+      "group": "tuning",
+      "scores": {
+        "project_rules": 0,
+        "documentation": 0,
+        "tests": 0,
+        "deploy_safety": 1,
+        "change_history": 1
+      },
+      "total": 10,
+      "evidence": 22,
+      "valid": 22,
+      "cost_usd": 0.061818,
+      "seconds": 47.267519,
+      "version": "5:claude-sonnet-5-6",
+      "hand": {
+        "project_rules": 0,
+        "documentation": 0,
+        "tests": 0,
+        "deploy_safety": 0,
+        "change_history": 0
+      }
+    },
+    {
+      "alias": "webimages-converter",
+      "group": "tuning",
+      "scores": {
+        "project_rules": 0,
+        "documentation": 4,
+        "tests": 2,
+        "deploy_safety": 1,
+        "change_history": 4
+      },
+      "total": 55,
+      "evidence": 32,
+      "valid": 32,
+      "cost_usd": 0.14368,
+      "seconds": 94.525077,
+      "version": "5:claude-sonnet-5-6",
+      "hand": {
+        "project_rules": 4,
+        "documentation": 4,
+        "tests": 4,
+        "deploy_safety": 4,
+        "change_history": 4
+      }
+    },
+    {
+      "alias": "tayonsign",
+      "group": "tuning",
+      "scores": {
+        "project_rules": 0,
+        "documentation": 4,
+        "tests": 2,
+        "deploy_safety": 1,
+        "change_history": 2
+      },
+      "total": 45,
+      "evidence": 31,
+      "valid": 31,
+      "cost_usd": 0.12664,
+      "seconds": 163.344875,
+      "version": "5:claude-sonnet-5-6",
+      "hand": {
+        "project_rules": 4,
+        "documentation": 4,
+        "tests": 4,
+        "deploy_safety": 4,
+        "change_history": 0
+      }
+    },
+    {
+      "alias": "jobapply",
+      "group": "tuning",
+      "scores": {
+        "project_rules": 4,
+        "documentation": 4,
+        "tests": 2,
+        "deploy_safety": 3,
+        "change_history": 3
+      },
+      "total": 80,
+      "evidence": 43,
+      "valid": 43,
+      "cost_usd": 0.18384,
+      "seconds": 162.094248,
+      "version": "5:claude-sonnet-5-6",
+      "hand": {
+        "project_rules": 4,
+        "documentation": 4,
+        "tests": 4,
+        "deploy_safety": 4,
+        "change_history": 4
+      }
+    },
+    {
+      "alias": "app.closetcellar.com",
+      "group": "tuning",
+      "scores": {
+        "project_rules": 4,
+        "documentation": 3,
+        "tests": 2,
+        "deploy_safety": 3,
+        "change_history": 2
+      },
+      "total": 70,
+      "evidence": 41,
+      "valid": 41,
+      "cost_usd": 0.19993,
+      "seconds": 128.53355,
+      "version": "5:claude-sonnet-5-6",
+      "hand": {
+        "project_rules": 4,
+        "documentation": 4,
+        "tests": 4,
+        "deploy_safety": 4,
+        "change_history": 4
+      }
+    },
+    {
+      "alias": "gogetit.tyo.ai",
+      "group": "tuning",
+      "scores": {
+        "project_rules": 0,
+        "documentation": 3,
+        "tests": 2,
+        "deploy_safety": 3,
+        "change_history": 2
+      },
+      "total": 50,
+      "evidence": 33,
+      "valid": 33,
+      "cost_usd": 0.1363,
+      "seconds": 44.637915,
+      "version": "5:claude-sonnet-5-6",
+      "hand": {
+        "project_rules": 4,
+        "documentation": 4,
+        "tests": 4,
+        "deploy_safety": 4,
+        "change_history": 0
+      }
+    },
+    {
+      "alias": "private-01",
+      "group": "tuning",
+      "scores": {
+        "project_rules": 4,
+        "documentation": 4,
+        "tests": 2,
+        "deploy_safety": 3,
+        "change_history": 3
+      },
+      "total": 80,
+      "evidence": 45,
+      "valid": 45,
+      "cost_usd": 0.20141,
+      "seconds": 80.973944,
+      "version": "5:claude-sonnet-5-6",
+      "hand": {
+        "project_rules": 4,
+        "documentation": 4,
+        "tests": 4,
+        "deploy_safety": 4,
+        "change_history": 4
+      }
+    }
+  ]
+}

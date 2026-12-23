@@ -1,7 +1,7 @@
 from plumbline.domain.models import Commit, RepoSnapshot
 
 
-def repo(files: dict[str, str] | None = None, extra_paths=(), commits=("Add the first page",)):
+def repo(files: dict[str, str] | None = None, extra_paths=(), commits=("Add the first page",) * 5):
     files = files or {}
     return RepoSnapshot(
         full_name="owner/name",

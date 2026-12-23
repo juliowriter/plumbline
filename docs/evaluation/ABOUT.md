@@ -50,7 +50,9 @@ The set has one owner and one scorer. It shows agreement with that person's judg
 
 ## Regression gate
 
-`metrics.gate` compares a result with a saved baseline. It reports a problem when a review failed, any evidence is invalid, or agreement fell by more than the allowed drop. CI doesn't run it yet: that needs the hand scores, a baseline, and keys for GitHub Actions.
+`.github/workflows/evaluation.yml` reviews five public repositories when code, guides or the baseline change, and compares them with `evals/baseline.json`. It fails when a review fails, any evidence is invalid, or agreement drops by more than 8 points (two of the 25 scores). It costs under a dollar a run and never runs for pull requests from forks.
+
+After an accepted change in scoring, run `make eval GROUP=tuning` and then `uv run python -m plumbline.evaluation.report baseline`, and commit the new baseline. Never do that only to make a failing gate pass.
 
 ## Tracing
 

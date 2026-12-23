@@ -81,7 +81,7 @@ def test_comment_about_rollback_does_not_count():
 
 
 def test_vague_commits_are_cited_by_sha():
-    r = repo({}, commits=("wip", "fix", "Add login with email codes"))
+    r = repo({}, commits=("wip", "fix", "update", "Add login with email codes", "Add a page"))
     result = checks.commit_messages(r)
     assert result.score == 1
     assert result.evidence[0].kind is EvidenceKind.COMMIT
@@ -109,3 +109,8 @@ def test_bug_log_written_as_bullets():
 def test_bug_log_written_as_a_table():
     table = "# Bugs\n| Date | Bug |\n|---|---|\n" + "| 2026 | broke |\n" * 3
     assert checks.change_log(repo({"docs/bugs.md": table})).score == 3
+
+
+def test_a_very_short_history_is_not_judged():
+    result = checks.commit_messages(repo({}, commits=["Add the payment webhook"]))
+    assert result.score is None

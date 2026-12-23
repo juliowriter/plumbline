@@ -659,10 +659,14 @@ def lockfile(repo: RepoSnapshot) -> CheckResult:
     )
 
 
+MIN_COMMITS = 5  # with fewer, clear messages say nothing about the habit
+
+
 def commit_messages(repo: RepoSnapshot) -> CheckResult:
     subjects = [(c, c.message.strip().split("\n")[0]) for c in repo.commits]
-    if not subjects:
-        return CheckResult("commit_messages", Category.CHANGE_HISTORY, None, "No commits were read")
+    if len(subjects) < MIN_COMMITS:
+        summary = f"Only {len(subjects)} commits, too few to judge the messages"
+        return CheckResult("commit_messages", Category.CHANGE_HISTORY, None, summary)
     vague = [
         (c, s) for c, s in subjects if len(s) < 10 or len(s.split()) < 2 or VAGUE_COMMIT.match(s)
     ]
