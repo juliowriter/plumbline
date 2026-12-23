@@ -1,0 +1,59 @@
+# Memory limits protect the other service on the development server, which has no swap.
+name: plumbline
+
+x-app: &app
+  image: plumbline-app
+  build: { context: ., target: app }
+  environment: &env
+    PLUMBLINE_DATABASE_URL: postgresql://plumbline:${POSTGRES_PASSWORD:?set it in .env}@db/plumbline
+    PLUMBLINE_GITHUB_TOKEN: ${PLUMBLINE_GITHUB_TOKEN:-}
+  restart: unless-stopped
+  logging: &logging
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg16-bookworm
+    environment:
+      POSTGRES_USER: plumbline
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: pg_isready -U plumbline
+      interval: 3s
+      retries: 20
+    mem_limit: 768m
+    restart: unless-stopped
+    logging: *logging
+
+  api:
+    <<: *app
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 10s
+      retries: 6
+    mem_limit: 384m
+
+  worker:
+    <<: *app
+    command: python -m plumbline.worker
+    depends_on:
+      api: { condition: service_healthy }  # the API applies the migrations
+    mem_limit: 768m
+
+  test:
+    profiles: [test]
+    image: plumbline-test
+    build: { context: ., target: test }
+    environment:
+      PLUMBLINE_TEST_DATABASE_URL: postgresql://plumbline:${POSTGRES_PASSWORD:?set it in .env}@db/plumbline
+    depends_on:
+      db: { condition: service_healthy }
+    mem_limit: 512m
+
+volumes:
+  db:

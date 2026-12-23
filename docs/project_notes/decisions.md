@@ -1,0 +1,29 @@
+# Decisions
+
+Decisions made after the build brief, newest first. They win over the brief.
+
+---
+
+## 2026-12-23 — Missing things are reported with the places searched
+"No CI" has no line to quote. Only fact checks may report something missing, with the paths searched as evidence. The model can't.
+
+## 2026-12-23 — A test gate counts with or without CI
+A deploy script that stops on failed tests earns credit. The highest score still needs tests on every push. Owner's decision, because the framework deploys through scripts.
+
+## 2026-12-23 — Private repositories stay on the command line
+They may be sent to Anthropic and Bedrock, but never to Azure or the tracing service. Public results show them as `private-01`. CI uses public repositories only.
+
+## 2026-12-23 — The owner scores the golden set first
+20 repositories × 5 categories, scored by hand before seeing any tool result. 8 are for tuning and 12 are held out; agreement is reported for both.
+
+## 2026-12-23 — Review limits
+$0.50 per review, $5 per day, 3 reviews per visitor per day. An unchanged commit returns the saved report.
+
+## 2026-12-23 — One small EC2, always on
+API, worker and PostgreSQL in containers on one server, to keep the cost low and the link working.
+
+## 2026-12-23 — Containers run on a separate server
+The development server has about 1 GB of memory available and an almost full disk.
+
+## 2026-12-23 — Private until milestone 3
+The repository goes public after the evaluation works and its history has been checked for private details.
