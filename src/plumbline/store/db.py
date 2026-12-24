@@ -50,8 +50,8 @@ def start(conn: psycopg.Connection, repo: str) -> UUID:
     ).fetchone()["id"]
 
 
-def claim(conn: psycopg.Connection) -> dict | None:
-    """Take the oldest waiting run, or one whose worker died."""
+def claim(conn: psycopg.Connection, run_id: UUID | None = None) -> dict | None:
+    """Take the oldest waiting run or the named one, also when its worker died."""
     conn.execute(
         "UPDATE runs SET status = 'failed', error = 'The review kept failing', finished_at = now() "
         "WHERE status = 'running' AND attempts >= %s AND started_at < now() - %s::interval",
@@ -62,16 +62,24 @@ def claim(conn: psycopg.Connection) -> dict | None:
         UPDATE runs SET status = 'running', started_at = now(), attempts = attempts + 1
         WHERE id = (
             SELECT id FROM runs
-            WHERE status = 'queued'
-               OR (status = 'running' AND started_at < now() - %s::interval)
+            WHERE (status = 'queued'
+                   OR (status = 'running' AND started_at < now() - %s::interval))
+              AND (%s::uuid IS NULL OR id = %s)
             ORDER BY created_at
             FOR UPDATE SKIP LOCKED
             LIMIT 1
         )
         RETURNING id, repo, attempts
         """,
-        (STALE_AFTER,),
+        (STALE_AFTER, run_id, run_id),
     ).fetchone()
+
+
+def is_open(conn: psycopg.Connection, run_id: UUID) -> bool:
+    row = conn.execute(
+        "SELECT 1 FROM runs WHERE id = %s AND status IN ('queued', 'running')", (run_id,)
+    ).fetchone()
+    return row is not None
 
 
 def finish(conn: psycopg.Connection, run_id: UUID, values: dict, findings: list[dict]) -> None:
@@ -93,8 +101,8 @@ def finish(conn: psycopg.Connection, run_id: UUID, values: dict, findings: list[
             "%(evidence)s)",
             [{**f, "run_id": run_id, "evidence": Jsonb(f["evidence"])} for f in findings],
         )
-        if values.get("private"):  # don't keep private code around
-            cur.execute("DELETE FROM chunks WHERE run_id = %s", (run_id,))
+        # Only needed while the review runs, and the code may be private
+        cur.execute("DELETE FROM chunks WHERE run_id = %s", (run_id,))
 
 
 def reuse(conn: psycopg.Connection, run_id: UUID, repo: str, commit_sha: str, version: str) -> bool:

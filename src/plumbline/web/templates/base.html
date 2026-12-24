@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Plumbline{% endblock %}</title>
+{% block head %}{% endblock %}
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header><a href="/">Plumbline</a></header>
+<main>{% block main %}{% endblock %}</main>
+<footer class="soft"><a href="https://github.com/juliowriter/plumbline">Source code and how scores are measured</a></footer>
+</body>
+</html>

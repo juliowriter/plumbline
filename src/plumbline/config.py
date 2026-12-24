@@ -12,6 +12,11 @@ class Settings(BaseSettings):
     aws_region: str = "us-east-2"
     review_limit_usd: float = 0.50
     reports_dir: str = "reports"
+    reports_bucket: str = ""  # S3 instead of the folder
+    queue_url: str = ""  # SQS instead of the table alone
+    daily_limit_usd: float = 5.0
+    visitor_daily_reviews: int = 3
+    visitor_secret: SecretStr = SecretStr("development")
     langfuse_public_key: str = Field("", validation_alias="LANGFUSE_PUBLIC_KEY")
     langfuse_secret_key: SecretStr = Field(SecretStr(""), validation_alias="LANGFUSE_SECRET_KEY")
     langfuse_base_url: str = Field(

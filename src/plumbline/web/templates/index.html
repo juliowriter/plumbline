@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>How ready is a repository for work with AI?</h1>
+<p>Paste a public GitHub repository. You get a score for its project rules, documentation, tests, deploy safety and change history, with evidence for every finding and what to fix first.</p>
+{% if error %}<p class="notice" role="alert">{{ error }}{% if saved %} <a href="/runs/{{ saved }}">See the last report for this repository</a>.{% endif %}</p>{% endif %}
+<form method="post" action="/">
+<label for="repo">Repository address</label>
+<input id="repo" name="repo" required maxlength="200" placeholder="https://github.com/owner/name" value="{{ repo or '' }}" autocomplete="off" autocapitalize="none" spellcheck="false">
+<button>Review</button>
+</form>
+<p class="soft">A review takes one to three minutes. Parts of the repository are sent to Anthropic and Amazon to rate them. Anyone with a report's address can open it. {{ limit }} reviews a day per visitor.</p>
+{% endblock %}

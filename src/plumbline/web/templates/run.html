@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% macro show(e) -%}
+{%- if e.kind == "absence" %}Looked in: {% for s in e.searched %}<code>{{ s }}</code> {% endfor %}
+{%- elif e.kind == "commit" %}<a href="{{ base }}/commit/{{ e.path|urlencode }}">commit {{ e.path[:10] }}</a>{% if e.quote %} <code>{{ e.quote[:240] }}</code>{% endif %}
+{%- elif e.kind == "release" %}release <code>{{ e.path }}</code>{% if e.quote %} <code>{{ e.quote[:240] }}</code>{% endif %}
+{%- else %}<a href="{{ base }}/blob/{{ run.commit_sha }}/{{ e.path|urlencode }}{% if e.line %}#L{{ e.line }}{% endif %}">{{ e.path }}{% if e.line %}:{{ e.line }}{% endif %}</a>{% if e.kind == "redacted" %} (value hidden){% elif e.quote %} <code>{{ e.quote[:240] }}</code>{% endif %}
+{%- endif %}
+{%- endmacro %}
+{% block title %}{{ run.repo }} · Plumbline{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% if run.status in ("queued", "running") %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% block main %}
+<h1>{{ run.repo }}</h1>
+{% if run.status in ("queued", "running") %}
+<p role="status">{{ "Waiting for its turn." if run.status == "queued" else "Reading the repository and rating it." }} This takes one to three minutes, and the page updates by itself.</p>
+{% elif run.status == "failed" %}
+<p class="notice" role="alert">The review didn't finish: {{ run.error }}</p>
+<p><a href="/">Try another repository</a></p>
+{% else %}
+<p class="total">{{ run.score }} <small>out of 100</small></p>
+<p>{{ run.summary }}</p>
+<table>
+<thead><tr><th scope="col">Category</th><th scope="col">Score</th></tr></thead>
+<tbody>{% for key, name in names.items() %}<tr><td><a href="#{{ key }}">{{ name }}</a></td><td>{{ run.scores[key] }} of 4</td></tr>{% endfor %}</tbody>
+</table>
+<h2>What to fix first</h2>
+{% if run.fixes %}<ol>{% for fix in run.fixes %}<li><strong>{{ fix.title }}</strong><p>{{ fix.why }} {{ fix.how }}</p></li>{% endfor %}</ol>{% else %}<p>Nothing important was found.</p>{% endif %}
+{% for key, name in names.items() %}
+<h2 id="{{ key }}">{{ name }}: {{ run.scores[key] }} of 4</h2>
+<ul>{% for kind in ("problem", "strength") %}{% for f in run.findings if f.category == key and f.kind == kind %}<li><strong class="{{ kind }}">{{ "Problem" if kind == "problem" else "Strength" }}:</strong> <strong>{{ f.title }}</strong><p>{{ f.detail }}</p><p class="soft">{{ show(f.evidence) }}</p></li>{% endfor %}{% endfor %}</ul>
+<details><summary>Facts checked</summary><ul>{% for c in run.checks if c.category == key %}<li>{{ c.summary }} <span class="soft">({{ "not applicable" if c.score is none else c.score ~ " of 4" }})</span>{% if c.score is not none and c.score < 4 %}{% for e in c.evidence[:3] %}<p class="soft">{{ show(e) }}</p>{% endfor %}{% endif %}</li>{% endfor %}</ul></details>
+{% endfor %}
+<p class="soft">Reviewed at commit <a href="{{ base }}/tree/{{ run.commit_sha }}">{{ run.commit_sha[:10] }}</a>. <a href="/api/runs/{{ run.id }}/report.md">Report as Markdown</a></p>
+{% endif %}
+{% endblock %}

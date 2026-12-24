@@ -16,7 +16,7 @@ from plumbline.github.reader import GitHubReader, RepoError
 from plumbline.providers.base import ChatModel, ModelError, Usage
 from plumbline.retrieval.base import Retriever
 from plumbline.store import db
-from plumbline.store.reports import DiskReports, ReportStore
+from plumbline.store.reports import ReportStore, make_reports
 from plumbline.tracing import LangfuseTrace, NoTrace, Trace, make_client
 
 log = logging.getLogger("plumbline.review")
@@ -137,7 +137,7 @@ def make_reviewer(settings: Settings, conn: psycopg.Connection, reader: GitHubRe
         reader,
         retriever,
         ClaudeModel(key, settings.model),
-        DiskReports(settings.reports_dir),
+        make_reports(settings),
         settings.review_limit_usd,
         make_client(settings),
     )
