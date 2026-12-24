@@ -70,7 +70,7 @@ Version 6, 2026-12-24. The held-out group was run once, after the version was co
 
 ## Regression gate
 
-`.github/workflows/evaluation.yml` reviews five public repositories when code, guides or the baseline change, and compares them with `evals/baseline.json`. It fails when a review fails, any evidence is invalid, or agreement drops by more than 8 points (two of the 25 scores). It costs under a dollar a run and never runs for pull requests from forks.
+`.github/workflows/evaluation.yml` reviews five public repositories when code, guides or the baseline change, and compares them with `evals/baseline.json`. It fails when a review fails, any evidence is invalid, or agreement drops by more than 8 points (two of the 25 scores). It costs under a dollar a run and never runs for pull requests from forks. It runs only in the private working repository, which holds the keys.
 
 After an accepted change in scoring, run `make eval GROUP=tuning` and then `uv run python -m plumbline.evaluation.report baseline`, and commit the new baseline. Never do that only to make a failing gate pass.
 

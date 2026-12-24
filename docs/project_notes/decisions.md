@@ -4,6 +4,9 @@ Decisions made after the build brief, newest first. They win over the brief.
 
 ---
 
+## 2026-12-24 — A private working repository and a public copy without keys
+The evaluation gate and the deploys need keys. They live only in `plumbline-dev`; the public repository gets the same commits after every check passes, and has nothing to steal. Rejected: encrypted keys in the public repository. The cost is that visitors can't see the gate run.
+
 ## 2026-12-23 — Scores judge only what is in the GitHub repository
 The first hand scores partly described projects as they run on the owner's server, which the tool can't see: a rules file left out of git, for example. The sheet now says so on every screen, and the owner scores again. The tuning results were already known by then, so only the held-out group is a fair test.
 

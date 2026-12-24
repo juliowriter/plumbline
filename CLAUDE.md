@@ -14,7 +14,7 @@ Python 3.12 · FastAPI · PostgreSQL 16 + pgvector · httpx · LangGraph · Clau
 - **Every finding needs evidence** that `domain/evidence.py` can confirm. Only fact checks may report something missing.
 - **Never store, log or print a secret** found in a repo: path, line and type only.
 - `src/plumbline/domain/` stays pure: no network, database, files or clock. Every change there comes with a test.
-- Pin exact versions at least two weeks old. This repo will be public: no server addresses, tokens or client details.
+- Pin exact versions at least two weeks old. Everything here is published: no server addresses, tokens or client details.
 
 ## Build & Deploy
 ```bash
@@ -26,6 +26,7 @@ make remote-review REPO=owner/name  # full review there; spends money
 make test-live                      # injection test with the real model; a few cents
 make score                          # hand-score the golden set (the owner does this)
 make eval GROUP=tuning              # compare reviews with the hand scores; spends money
+make publish                        # copy main to the public repo after all checks pass
 make remote-logs                    # recent logs
 ```
 Containers never run on the development server, which has too little memory. Setup: `docs/environments/SETUP.md`.

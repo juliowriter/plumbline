@@ -2,7 +2,7 @@
 
 Plumbline scores how ready a GitHub repository is for AI-assisted development. It looks at five areas: project rules, documentation, tests, deploy safety and change history. Every finding points to a file and line, a commit, or the places that were searched.
 
-**Status:** early. The fact checks, the AI review, a small API and a worker are done. Evaluation and the public site come next.
+**Status:** early. The fact checks, the AI review, a small API and a worker are done, and the scores are [measured against a person's](docs/evaluation/ABOUT.md): on 12 repositories kept aside for the test, 85% are within one point. The 12 belong to the same person who scored them, so this shows agreement with one judgment, not general accuracy. The public site comes next.
 
 ## Try it
 

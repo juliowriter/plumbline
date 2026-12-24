@@ -5,7 +5,7 @@ What is unfinished, and what the owner needs to provide.
 ---
 
 ## Owner
-- Approval to make the repository public (milestone 3)
+- A license for the public repository
 
 ## Before the API is public
 - Rate limit and daily budget
