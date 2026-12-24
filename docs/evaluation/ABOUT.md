@@ -69,6 +69,10 @@ Version 6, 2026-12-24. The held-out group was run once, after the version was co
 |---|---|---|---|---|
 | 2026-12-23 | First measurement | 42% | 71% | 83% |
 | 2026-12-23 | Common words such as "the" and "how" ignored | 38% | 79% | 88% |
+| 2026-12-24 | PostgreSQL again, same day as Azure | 38% | 79% | 88% |
+| 2026-12-24 | Azure AI Search, free tier | 63% | 83% | 96% |
+
+Azure left one question without a right file in the top 5; PostgreSQL left three, including that one. Which part of Azure's ranking makes the difference wasn't tested. Its indexes are deleted after each run.
 
 ## Regression gate
 

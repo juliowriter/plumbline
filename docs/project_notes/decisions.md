@@ -7,6 +7,11 @@ Decisions made after the build brief, newest first. They win over the brief.
 ## 2026-12-24 — Azure AI Search only for the comparison
 It implements the same `Retriever` interface but is used only by `make eval-retrieval`. The live site stays on PostgreSQL, so it needs no second cloud and private code can't reach Azure. Rejected for now: Azure OpenAI as a fallback model, because its scores would need their own evaluation.
 
+Azure then did better in the comparison (right file first: 15 of 24 against 9; in the top 5: 23 against 21). PostgreSQL stays, because the model reads several results, not only the first, and a second cloud adds cost and another place that receives code. Look again if reviews turn out to miss files that exist.
+
+## 2026-12-24 — PolyForm Strict license
+Chosen by the owner. The code can be read and used for noncommercial purposes, but not changed or redistributed.
+
 ## 2026-12-24 — Two Terraform parts
 Reports, backups and images are in `infra/base`, which `make down` never touches, so the paid server can be removed and brought back without losing anything.
 

@@ -5,9 +5,8 @@ What is unfinished, and what the owner needs to provide.
 ---
 
 ## Owner
-- A license for the public repository
-- Confirm the AWS alert email, or failure alerts don't arrive
-- An Azure AI Search service on the free tier, with its address and key in `.env`, for the search comparison
+- Confirm the AWS alert email, or failure alerts don't arrive (still unconfirmed on 2026-12-24)
+- Renew the live site's GitHub token before it expires
 
 ## Not tested
 - A full `make down` and `make up`. It changes the server's IP, so the DNS record must change too. Restoring a backup was tested into a separate database, and the copy matched.

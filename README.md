@@ -25,7 +25,17 @@ What these numbers don't show:
 - 85% was the target, and one more miss would have put it below.
 - It is weakest on tests, where 67% is worse than a constant guess (83%), and on deploy safety, where 75% only equals one.
 
-The search finds a right file in its top 5 for 21 of 24 questions. [How everything is measured](docs/evaluation/ABOUT.md).
+Two search engines answered the same 24 questions, with the same text and the same vectors:
+
+| A right file is | PostgreSQL, used by the site | Azure AI Search |
+|---|---|---|
+| first | 9 of 24 | **15 of 24** |
+| in the top 3 | 19 of 24 | **20 of 24** |
+| in the top 5 | 21 of 24 | **23 of 24** |
+
+Azure did better, most clearly at putting the right file first, though 24 questions is a small sample. The site stays on PostgreSQL: the model reads several results rather than only the first, and one database is simpler and cheaper to run. Whether Azure's search would improve the scores wasn't measured.
+
+[How everything is measured](docs/evaluation/ABOUT.md).
 
 ## How it works
 
@@ -94,3 +104,7 @@ docker compose --profile test run --rm --build test     # all tests, with Postgr
 - When it finds a committed secret, it reports the file and line, never the value.
 
 More in [docs/](docs/architecture/INDEX.md).
+
+## License
+
+[PolyForm Strict 1.0.0](LICENSE): you may read and use the code for noncommercial purposes, but not change or redistribute it. It is source-available, not open source.
