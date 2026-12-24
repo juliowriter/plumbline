@@ -62,6 +62,12 @@ def test_visitor_limit_ignores_saved_reports(conn):  # noqa: F811
     assert intake.request_review(conn, "o/d", "someone else", LIMITS)[1]
 
 
+def test_a_typing_error_does_not_use_up_a_review(conn):  # noqa: F811
+    for name in ("o/typo1", "o/typo2", "o/typo3"):
+        db.fail(conn, intake.request_review(conn, name, "v", LIMITS)[0], "Repository not found")
+    assert intake.request_review(conn, "o/real", "v", LIMITS)[1]
+
+
 def test_free_requests_have_a_limit_too(conn):  # noqa: F811
     for i in range(4):
         finish(conn, intake.request_review(conn, f"o/{i}", "v", LIMITS)[0], 0)

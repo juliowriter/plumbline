@@ -4,6 +4,7 @@ Fixed bugs that taught something reusable, newest first.
 
 ---
 
+- **Visitors' addresses were in the logs.** The database only had a hash, but uvicorn's access log wrote each address to CloudWatch. Found by reading the live logs.
 - **The rollback started the broken version again.** Compose prefers exported variables to the `.env` file, and the deploy had exported the new image's name. Only a test with a worker that crashes after the switch showed it. Repeat that test after changing `deploy/deploy.sh`.
 - **Private reviews left call records in Langfuse.** Langfuse registers itself for the whole process, and the Anthropic library then sends its own record of each call: tokens, cost and time, without text or names. Langfuse now has a separate provider. Reading back what was stored found it, not a test.
 - **Reviews used up GitHub's hourly limit.** Reading one file per request took about 150 requests a review, and the limit is shared by all of a user's tokens. Files are now read 50 at a time through GraphQL.

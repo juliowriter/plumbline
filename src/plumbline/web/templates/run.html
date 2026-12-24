@@ -17,16 +17,16 @@
 <p><a href="/">Try another repository</a></p>
 {% else %}
 <p class="total">{{ run.score }} <small>out of 100</small></p>
-<p>{{ run.summary }}</p>
+<p>{{ run.summary|code_names }}</p>
 <table>
 <thead><tr><th scope="col">Category</th><th scope="col">Score</th></tr></thead>
 <tbody>{% for key, name in names.items() %}<tr><td><a href="#{{ key }}">{{ name }}</a></td><td>{{ run.scores[key] }} of 4</td></tr>{% endfor %}</tbody>
 </table>
 <h2>What to fix first</h2>
-{% if run.fixes %}<ol>{% for fix in run.fixes %}<li><strong>{{ fix.title }}</strong><p>{{ fix.why }} {{ fix.how }}</p></li>{% endfor %}</ol>{% else %}<p>Nothing important was found.</p>{% endif %}
+{% if run.fixes %}<ol>{% for fix in run.fixes %}<li><strong>{{ fix.title|code_names }}</strong><p>{{ fix.why|code_names }} {{ fix.how|code_names }}</p></li>{% endfor %}</ol>{% else %}<p>Nothing important was found.</p>{% endif %}
 {% for key, name in names.items() %}
 <h2 id="{{ key }}">{{ name }}: {{ run.scores[key] }} of 4</h2>
-<ul>{% for kind in ("problem", "strength") %}{% for f in run.findings if f.category == key and f.kind == kind %}<li><strong class="{{ kind }}">{{ "Problem" if kind == "problem" else "Strength" }}:</strong> <strong>{{ f.title }}</strong><p>{{ f.detail }}</p><p class="soft">{{ show(f.evidence) }}</p></li>{% endfor %}{% endfor %}</ul>
+<ul>{% for kind in ("problem", "strength") %}{% for f in run.findings if f.category == key and f.kind == kind %}<li><strong class="{{ kind }}">{{ "Problem" if kind == "problem" else "Strength" }}:</strong> <strong>{{ f.title|code_names }}</strong><p>{{ f.detail|code_names }}</p><p class="soft">{{ show(f.evidence) }}</p></li>{% endfor %}{% endfor %}</ul>
 <details><summary>Facts checked</summary><ul>{% for c in run.checks if c.category == key %}<li>{{ c.summary }} <span class="soft">({{ "not applicable" if c.score is none else c.score ~ " of 4" }})</span>{% if c.score is not none and c.score < 4 %}{% for e in c.evidence[:3] %}<p class="soft">{{ show(e) }}</p>{% endfor %}{% endif %}</li>{% endfor %}</ul></details>
 {% endfor %}
 <p class="soft">Reviewed at commit <a href="{{ base }}/tree/{{ run.commit_sha }}">{{ run.commit_sha[:10] }}</a>. <a href="/api/runs/{{ run.id }}/report.md">Report as Markdown</a></p>

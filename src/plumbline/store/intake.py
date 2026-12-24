@@ -19,7 +19,7 @@ class Refused(Exception):
 @dataclass(frozen=True)
 class DailyLimits:
     reviews_per_visitor: int = 3
-    requests_per_visitor: int = 20  # saved reports are free, but not endless
+    requests_per_visitor: int = 20  # saved reports and typing errors are free, but not endless
     usd: float = 5.0
     usd_per_review: float = 0.5
 
@@ -54,7 +54,8 @@ def request_review(
             SELECT count(*) FILTER (WHERE visitor = %(visitor)s) AS requests,
                    count(*) FILTER (
                        WHERE visitor = %(visitor)s
-                       AND NOT (status = 'done' AND coalesce(cost_usd, 0) = 0)) AS reviews,
+                       AND NOT (status IN ('done', 'failed') AND coalesce(cost_usd, 0) = 0)
+                   ) AS reviews,
                    coalesce(sum(cost_usd), 0)::float8
                        + %(each)s * count(*) FILTER (WHERE status IN ('queued', 'running')) AS usd
             FROM runs WHERE created_at >= date_trunc('day', now(), 'UTC')

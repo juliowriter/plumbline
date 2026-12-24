@@ -83,11 +83,11 @@ Repository text is escaped by the templates, and the page allows no scripts.
 
 `store/intake.py` decides under one lock, per UTC day:
 
-- 3 reviews per visitor. Answers from a saved report don't count, but 20 requests of any kind do.
+- 3 reviews per visitor. Answers from a saved report and failures that cost nothing don't count, but 20 requests of any kind do.
 - $5 in total. Each waiting or running review counts as $0.50 until its real cost is known.
 - A second request for a repository that is being reviewed joins the open review.
 
-A visitor is a keyed hash of the address and the date (the /64 network for IPv6). The address itself is never stored.
+A visitor is a keyed hash of the address and the date (the /64 network for IPv6). The address itself is never stored, so the web servers write no access log.
 
 ## Queue
 

@@ -1,6 +1,7 @@
 """The public page and a small JSON API."""
 
 import logging
+import re
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
@@ -15,6 +16,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from jinja2 import Environment, PackageLoader, StrictUndefined
+from markupsafe import Markup
 from pydantic import BaseModel, Field
 
 from plumbline.config import Settings
@@ -45,9 +47,19 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="Plumbline", lifespan=lifespan, docs_url=None, redoc_url=None)
 app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"))
+
+
+def code_names(text: str) -> Markup:
+    """Shows `names` as code. Every piece is escaped, so the text can't add HTML."""
+    pieces = re.split(r"`([^`\n]+)`", text)  # every second piece was between backticks
+    code = Markup("<code>{}</code>")
+    return Markup("").join(code.format(p) if i % 2 else p for i, p in enumerate(pieces))
+
+
 pages = Environment(
     loader=PackageLoader("plumbline.web"), autoescape=True, undefined=StrictUndefined
 )
+pages.filters["code_names"] = code_names
 
 
 @app.middleware("http")
