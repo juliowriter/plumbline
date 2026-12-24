@@ -3,7 +3,7 @@
 # Session Manager. Give it the deploy.sh to test. The site restarts twice; nothing is lost.
 set -uo pipefail
 script=${1:?path of the deploy.sh to test}
-cd /opt/plumbline
+cd /opt/plumbline || exit 1
 good=$(readlink -f current)
 for name in IMAGE BUCKET QUEUE_URL DOMAIN; do
   export "$name=$(sed -n "s/^$name=//p" "$good/.env")"
