@@ -109,7 +109,14 @@ def make_client(settings: Settings) -> Any:
     if not (public and secret):
         return None
     from langfuse import Langfuse
+    from opentelemetry.sdk.trace import TracerProvider
 
     return Langfuse(
-        public_key=public, secret_key=secret, base_url=settings.langfuse_base_url, mask=mask
+        public_key=public,
+        secret_key=secret,
+        base_url=settings.langfuse_base_url,
+        mask=mask,
+        # Its own provider: with the shared one, the Anthropic library's records of every call,
+        # private reviews included, would be sent too
+        tracer_provider=TracerProvider(),
     )

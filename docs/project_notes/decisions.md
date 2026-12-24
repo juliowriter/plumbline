@@ -4,6 +4,9 @@ Decisions made after the build brief, newest first. They win over the brief.
 
 ---
 
+## 2026-12-23 — Scores judge only what is in the GitHub repository
+The first hand scores partly described projects as they run on the owner's server, which the tool can't see: a rules file left out of git, for example. The sheet now says so on every screen, and the owner scores again. The tuning results were already known by then, so only the held-out group is a fair test.
+
 ## 2026-12-23 — Evaluation data lives in files, not in database tables
 The brief lists `eval_cases` and `eval_results` tables. Files can be compared in git, and the hand scores and private names stay on one machine.
 

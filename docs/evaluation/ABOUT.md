@@ -23,7 +23,7 @@ A repository that was looked at while changing checks, prompts or guides belongs
 
 ## Hand scoring
 
-`make score` shows each repository's links, file counts and the definition of every score, then asks for the five categories. It saves after each answer and continues where it stopped. It never shows a result of the tool. The definitions are `CATEGORY_LEVELS` in `domain/rubric.py`.
+`make score` shows each repository's links, file counts and the definition of every score, then asks for the five categories. It saves after each answer and continues where it stopped. It never shows a result of the tool. Scores judge only what the pinned commit shows, not the project as it runs on a server. The definitions are `CATEGORY_LEVELS` in `domain/rubric.py`.
 
 ## Measurements
 
@@ -56,4 +56,4 @@ After an accepted change in scoring, run `make eval GROUP=tuning` and then `uv r
 
 ## Tracing
 
-With `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` set, each public review records its steps, prompts, tokens and cost in Langfuse. Private reviews are never traced. Secrets are hidden before a prompt is built and masked again before sending. Tracing errors are logged and never stop a review.
+With `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` set, each public review records its steps, prompts, tokens and cost in Langfuse. Private reviews are never traced. Langfuse gets its own OpenTelemetry provider, or the Anthropic library would send a record of every call. Secrets are hidden before a prompt is built and masked again before sending. Tracing errors are logged and never stop a review.

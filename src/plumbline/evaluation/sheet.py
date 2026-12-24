@@ -16,6 +16,20 @@ from plumbline.github.reader import GitHubReader
 HELP = "0-4 to score, Enter to keep the current score, b to go back, n for the next repo, q to stop"
 
 RULES = "names of AI rules files"
+ONLY = (
+    "Score only what the linked commit shows, as if you had never seen the project or its server."
+)
+LOOK_FOR = {
+    Category.PROJECT_RULES: "A CLAUDE.md, AGENTS.md or similar file. Without one, the score is 0.",
+    Category.DOCUMENTATION: "The README, docs folders, and explanations in code comments.",
+    Category.TESTS: (
+        "Test files, and what runs them. Tests that someone has to remember to run stop nothing. "
+        "For a 3, the deploy script or CI must stop when they fail; for a 4, CI must run them "
+        "on every push."
+    ),
+    Category.DEPLOY_SAFETY: "A deploy script or CI deploy in the repo, and what it checks.",
+    Category.CHANGE_HISTORY: "The commits, plus any decision, bug or change log.",
+}
 
 
 def facts(reader: GitHubReader, case: Case) -> dict:
@@ -64,7 +78,7 @@ def prepare(todo: list[Case]) -> dict:
 def show(case: Case, place: str, f: dict) -> None:
     base = f"https://github.com/{case.repo}"
     print("\n" + "=" * 78)
-    print(f"{place}  {case.repo}")
+    print(f"{place}  {case.repo}\n  {ONLY}")
     print(f"  Browse:  {base}/tree/{case.sha}")
     print(f"  History: {base}/commits/{case.sha}")
     kinds = ", ".join(f"{n} {k}" for k, n in f["kinds"])
@@ -76,7 +90,7 @@ def show(case: Case, place: str, f: dict) -> None:
 
 
 def ask(category: Category, current: int | None) -> str:
-    print(f"\n{NAMES[category]}")
+    print(f"\n{NAMES[category]}\n  Look for: {LOOK_FOR[category]}")
     for level, text in enumerate(CATEGORY_LEVELS[category]):
         print(f"  {level}  {text}")
     while True:

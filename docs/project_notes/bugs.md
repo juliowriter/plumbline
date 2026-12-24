@@ -4,6 +4,7 @@ Fixed bugs that taught something reusable, newest first.
 
 ---
 
+- **Private reviews left call records in Langfuse.** Langfuse registers itself for the whole process, and the Anthropic library then sends its own record of each call: tokens, cost and time, without text or names. Langfuse now has a separate provider. Reading back what was stored found it, not a test.
 - **Reviews used up GitHub's hourly limit.** Reading one file per request took about 150 requests a review, and the limit is shared by all of a user's tokens. Files are now read 50 at a time through GraphQL.
 - **New keys didn't reach a running worker.** Compose reads `.env` only when it creates a container, so nothing was traced. `make remote-keys` now applies them.
 - **Common words decided searches.** The word search has no language, so "the" and "how" counted and long marketing texts won. They are now skipped. Asking questions with known answers found it.

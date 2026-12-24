@@ -47,3 +47,16 @@ def test_errors_in_a_node_are_recorded_without_their_text():
 
 def test_no_keys_means_no_tracing():
     assert make_client(Settings(_env_file=None, LANGFUSE_PUBLIC_KEY="")) is None
+
+
+def test_only_our_own_records_can_reach_langfuse():
+    from opentelemetry import trace
+    from opentelemetry.sdk.trace import TracerProvider
+
+    keys = {"LANGFUSE_PUBLIC_KEY": "pk-lf-x", "LANGFUSE_SECRET_KEY": "sk-lf-x"}
+    client = make_client(Settings(_env_file=None, LANGFUSE_BASE_URL="http://127.0.0.1:9", **keys))
+    try:
+        # Libraries such as Anthropic's record into the shared provider
+        assert not isinstance(trace.get_tracer_provider(), TracerProvider)
+    finally:
+        client.shutdown()
