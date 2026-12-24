@@ -59,7 +59,8 @@ def claim(conn: psycopg.Connection, run_id: UUID | None = None) -> dict | None:
     )
     return conn.execute(
         """
-        UPDATE runs SET status = 'running', started_at = now(), attempts = attempts + 1
+        UPDATE runs SET status = 'running', started_at = now(), attempts = attempts + 1,
+            progress = '{}'
         WHERE id = (
             SELECT id FROM runs
             WHERE (status = 'queued'
@@ -80,6 +81,13 @@ def is_open(conn: psycopg.Connection, run_id: UUID) -> bool:
         "SELECT 1 FROM runs WHERE id = %s AND status IN ('queued', 'running')", (run_id,)
     ).fetchone()
     return row is not None
+
+
+def advance(conn: psycopg.Connection, run_id: UUID, step: str) -> None:
+    """Record a finished step for the waiting page."""
+    conn.execute(
+        "UPDATE runs SET progress = array_append(progress, %s) WHERE id = %s", (step, run_id)
+    )
 
 
 def finish(conn: psycopg.Connection, run_id: UUID, values: dict, findings: list[dict]) -> None:
@@ -152,8 +160,8 @@ def fail(
 def get_run(conn: psycopg.Connection, run_id: UUID) -> dict | None:
     """A run with its findings. Private runs are never returned."""
     run = conn.execute(
-        "SELECT id, repo, commit_sha, status, error, score, scores, ratings, summary, fixes, "
-        "checks, cost_usd::float8 AS cost_usd, report, created_at, finished_at "
+        "SELECT id, repo, commit_sha, status, progress, error, score, scores, ratings, summary, "
+        "fixes, checks, cost_usd::float8 AS cost_usd, report, created_at, finished_at "
         "FROM runs WHERE id = %s AND NOT private",
         (run_id,),
     ).fetchone()

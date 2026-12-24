@@ -7,11 +7,14 @@
 {%- endif %}
 {%- endmacro %}
 {% block title %}{{ run.repo }} · Plumbline{% endblock %}
-{% block head %}<meta name="robots" content="noindex">{% if run.status in ("queued", "running") %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% if run.status in ("queued", "running") %}<meta http-equiv="refresh" content="3">{% endif %}{% endblock %}
 {% block main %}
 <h1>{{ run.repo }}</h1>
 {% if run.status in ("queued", "running") %}
-<p role="status">{{ "Waiting for its turn." if run.status == "queued" else "Reading the repository and rating it." }} This takes one to three minutes, and the page updates by itself.</p>
+<p>{{ "Waiting for another review to finish." if run.status == "queued" else "The review is running." }} It usually takes one to three minutes. This page updates by itself.</p>
+<progress max="{{ total }}" value="{{ finished }}" aria-label="Review progress">{{ finished }} of {{ total }}</progress>
+<ol class="steps">{% for step in steps %}{% set state = "waiting" if run.status == "queued" else step.state %}<li class="{{ state }}"{% if state == "current" %} aria-current="step"{% endif %}>{{ step.title }}{% if state == "done" %} <span class="hidden">(done)</span>{% endif %}</li>{% endfor %}</ol>
+<p class="soft">{% if seconds >= 60 %}{{ seconds // 60 }} min {% endif %}{{ seconds % 60 }} s so far</p>
 {% elif run.status == "failed" %}
 <p class="notice" role="alert">The review didn't finish: {{ run.error }}</p>
 <p><a href="/">Try another repository</a></p>

@@ -72,6 +72,7 @@ class Reviewer:
                     budget=budget,
                     run_id=run_id,
                     trace=trace,
+                    progress=lambda step: db.advance(self._conn, run_id, step),
                 )
             ).invoke({})
         except psycopg.Error:

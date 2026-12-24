@@ -7,6 +7,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
+from plumbline.domain import progress
 from plumbline.store import db, intake
 from plumbline.store.queue import SqsQueue
 from plumbline.store.reports import S3Reports
@@ -106,6 +107,25 @@ def test_page_from_form_to_report(client, conn, reviewer):  # noqa: F811
     assert "refresh" not in report
     assert client.get(f"/runs/{uuid4()}").status_code == 404
     assert client.get("/runs/nonsense").status_code == 404
+
+
+def test_waiting_page_shows_finished_steps(client, conn, reviewer):  # noqa: F811
+    run_id = db.enqueue(conn, "owner/name")
+    where = f"/runs/{run_id}"
+    assert "Waiting for another review" in client.get(where).text
+    db.claim(conn)
+    for step in ("read", "indexed", "checked", "tests"):
+        db.advance(conn, run_id, step)
+    text = client.get(where).text
+    assert 'value="4"' in text
+    assert "Rate the five areas (1 of 5 done)" in text
+    assert text.count('class="done"') == 3
+    conn.execute("UPDATE runs SET started_at = now() - interval '1 hour'")
+    assert process_one(conn, reviewer)  # a retry starts from zero
+    done = db.get_run(conn, run_id)["progress"]
+    assert done[:3] == ["read", "indexed", "checked"]
+    assert progress.finished(done) == progress.TOTAL - 1
+    assert "<progress" not in client.get(where).text
 
 
 def test_repository_text_cannot_add_html(client, conn, reviewer):  # noqa: F811

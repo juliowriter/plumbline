@@ -20,6 +20,7 @@ from markupsafe import Markup
 from pydantic import BaseModel, Field
 
 from plumbline.config import Settings
+from plumbline.domain import progress
 from plumbline.domain.report import NAMES
 from plumbline.github.reader import RepoError, parse_repo
 from plumbline.store import db, intake
@@ -171,7 +172,16 @@ def show_run(run_id: str, conn: Conn) -> HTMLResponse:
     if run is None:
         return index(404, "That report doesn't exist.")
     names = {c.value: name for c, name in NAMES.items()}
-    return page("run.html", run=run, names=names, base=f"https://github.com/{run['repo']}")
+    return page(
+        "run.html",
+        run=run,
+        names=names,
+        base=f"https://github.com/{run['repo']}",
+        steps=progress.steps(run["progress"]),
+        finished=progress.finished(run["progress"]),
+        total=progress.TOTAL,
+        seconds=int((datetime.now(UTC) - run["created_at"]).total_seconds()),
+    )
 
 
 @app.post("/api/runs", status_code=202)

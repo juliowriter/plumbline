@@ -14,7 +14,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
 from plumbline.agent import prompts
-from plumbline.domain import report, scoring
+from plumbline.domain import progress, report, scoring
 from plumbline.domain.budget import Budget
 from plumbline.domain.checks import run_checks
 from plumbline.domain.chunking import chunk_file
@@ -78,6 +78,7 @@ class Tools:
     budget: Budget
     run_id: UUID
     trace: Trace = field(default_factory=NoTrace)
+    progress: Callable[[str], None] = lambda _: None  # told about each finished step
 
 
 def _ask(tools: Tools, step: str, system: str, prompt: str, schema: type[T]) -> tuple[T, list]:
@@ -161,19 +162,24 @@ def _items(checks: list[CheckResult], findings: list[Finding]) -> list[dict]:
 
 def build_graph(tools: Tools):
     def fetch_repo(_: State) -> State:
-        return {"snapshot": tools.fetch()}
+        snapshot = tools.fetch()
+        tools.progress(progress.READ)
+        return {"snapshot": snapshot}
 
     def index(state: State) -> State:
         files = redact(state["snapshot"]).files
         tools.retriever.index(
             tools.run_id, [chunk for p, text in files.items() for chunk in chunk_file(p, text)]
         )
+        tools.progress(progress.INDEXED)
         return {}
 
     def static_checks(state: State) -> State:
         """The last node that sees the original text: the secrets check needs it."""
         raw = state["snapshot"]
-        return {"checks": run_checks(raw), "snapshot": redact(raw)}
+        checks = run_checks(raw)
+        tools.progress(progress.CHECKED)
+        return {"checks": checks, "snapshot": redact(raw)}
 
     def start_assessing(state: State) -> list[Send]:
         return [
@@ -186,6 +192,7 @@ def build_graph(tools: Tools):
         category, repo = task["category"], task["snapshot"]
         criteria = [c for c in criteria_for(category) if has_material(c, repo)]
         if not criteria:
+            tools.progress(category.value)
             return {"answers": {category: Answer(task["round"], None)}}
         prompt = prompts.assess_prompt(
             criteria,
@@ -197,6 +204,7 @@ def build_graph(tools: Tools):
             list(task["rejected"]),
         )
         answer, used = _ask(tools, f"assess:{category}", prompts.ASSESS, prompt, prompts.Assessment)
+        tools.progress(category.value)
         return {"answers": {category: Answer(task["round"], answer)}, "usage": used}
 
     def verify(state: State) -> State:

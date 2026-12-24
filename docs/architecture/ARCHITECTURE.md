@@ -72,7 +72,7 @@ Repository text goes to the model as JSON data under one key, the model has no t
 |---|---|
 | `GET /healthz` | 200 when the database and its tables answer |
 | `GET /`, `POST /` | The form; sends the visitor to `/runs/{id}` |
-| `GET /runs/{id}` | The report as a page, which refreshes itself while the review runs |
+| `GET /runs/{id}` | The report as a page, or the finished steps while the review runs; it refreshes itself every 3 seconds |
 | `POST /api/runs` `{"repo": "..."}` | 202 with `id`; 422 for a bad address; 429 past a limit |
 | `GET /api/runs/{id}` | Status, scores, findings, fixes and checks; 404 when unknown or private |
 | `GET /api/runs/{id}/report.md` | The Markdown report |
@@ -100,7 +100,7 @@ A visitor is a keyed hash of the address and the date (the /64 network for IPv6)
 
 Migrations are SQL files in `store/migrations/`, applied in name order under a lock. Never edit one that has been applied; add a new file.
 
-`runs`: `id`, `repo`, `commit_sha`, `status` (`queued`, `running`, `done`, `failed`), `attempts`, `error`, `checks` (JSON), `version`, `private`, `score`, `scores`, `ratings`, `summary`, `fixes`, `usage`, `cost_usd`, `report`, `visitor`, `created_at`, `started_at`, `finished_at`.
+`runs`: `id`, `repo`, `commit_sha`, `status` (`queued`, `running`, `done`, `failed`), `attempts`, `error`, `checks` (JSON), `version`, `private`, `score`, `scores`, `ratings`, `summary`, `fixes`, `usage`, `cost_usd`, `report`, `visitor`, `progress` (finished steps, emptied when a run is retried), `created_at`, `started_at`, `finished_at`.
 
 `findings`: one row per confirmed finding, with its evidence as JSON.
 
