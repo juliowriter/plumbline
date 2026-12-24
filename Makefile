@@ -4,7 +4,7 @@ REMOTE ?= set-REMOTE-in-local.mk
 REMOTE_DIR ?= /opt/plumbline
 RUN = ssh $(REMOTE) cd $(REMOTE_DIR) '&&'
 
-.PHONY: check lint test sync remote-up remote-test remote-logs remote-down remote-keys remote-review test-live score eval publish plan up down deploy eval-retrieval
+.PHONY: check lint test sync remote-up remote-test remote-logs remote-down remote-keys remote-review test-live score eval publish plan up down deploy test-rollback eval-retrieval
 
 check: lint test  ## Everything that runs without Docker
 
@@ -50,6 +50,9 @@ up:  ## Create the AWS environment; costs money
 
 down:  ## Remove the site after a last backup; reports and backups stay
 	scripts/infra.sh down
+
+test-rollback:  ## Prove on the live server that broken versions are undone; restarts the site twice
+	scripts/infra.sh test-rollback
 
 deploy:  ## Deploy this commit from GitHub Actions; refuses unless every check passed
 	scripts/checks-passed.sh

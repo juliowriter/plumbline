@@ -18,6 +18,8 @@ printf 'BUCKET=%s\nAWS_REGION=%s\nexport AWS_REGION\n' "$BUCKET" "$AWS_REGION" >
   aws secretsmanager get-secret-value --secret-id plumbline --query SecretString --output text |
     python3 -c 'import json, sys; [print(f"{k}={v}") for k, v in json.load(sys.stdin).items()]'
 } > "$release/.env"
+# Compose prefers exported variables to .env, so going back would start the new image again
+export -n IMAGE BUCKET QUEUE_URL DOMAIN
 cd "$release"
 
 healthy() { docker compose exec -T api python -c \

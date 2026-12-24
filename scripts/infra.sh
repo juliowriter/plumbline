@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# infra.sh plan|up|down: the AWS environment. `down` keeps reports, backups and images.
+# infra.sh plan|up|down|test-rollback: the AWS environment. `down` keeps reports, backups and images.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.local/bin:$PATH" AWS_PROFILE="${AWS_PROFILE:-plumbline}" AWS_REGION=us-east-2
@@ -13,7 +13,7 @@ tf() { terraform "-chdir=infra/$1" "${@:2}"; }
 confirm() { read -rp "$1 Type '$2' to go on: " answer; [ "$answer" = "$2" ] || { echo "Stopped"; exit 1; }; }
 
 bootstrap() {
-  if ! aws s3api head-bucket --bucket "$state" 2> /dev/null; then
+  if ! aws s3api head-bucket --bucket "$state" > /dev/null 2>&1; then
     aws s3api create-bucket --bucket "$state" --create-bucket-configuration "LocationConstraint=$AWS_REGION" > /dev/null
     aws s3api put-public-access-block --bucket "$state" --public-access-block-configuration \
       BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
@@ -66,5 +66,27 @@ case "${1:-}" in
     grep -q "^Success.*Backup saved" <<< "$(tr '\n' ' ' <<< "$result")" || { echo "No backup, so nothing was removed" >&2; exit 1; }
     tf site destroy
     ;;
-  *) echo "usage: $0 plan|up|down" >&2; exit 2 ;;
+  test-rollback)
+    bootstrap
+    instance=$(tf site output -raw instance)
+    params=$(python3 -I -c '
+import base64, json
+files = {"deploy.sh": "deploy/deploy.sh", "test.sh": "scripts/test-rollback.sh"}
+lines = ["d=$(mktemp -d)"]
+for name, path in files.items():
+    text = base64.b64encode(open(path, "rb").read()).decode()
+    lines.append(f"echo {text} | base64 -d > $d/{name}")
+print(json.dumps({"commands": [*lines, "bash $d/test.sh $d/deploy.sh"], "executionTimeout": ["900"]}))')
+    id=$(aws ssm send-command --instance-ids "$instance" --document-name AWS-RunShellScript \
+      --parameters "$params" --query Command.CommandId --output text)
+    status=Pending
+    while [[ "$status" =~ ^(Pending|InProgress|Delayed)$ ]]; do
+      sleep 5
+      status=$(aws ssm get-command-invocation --command-id "$id" --instance-id "$instance" --query Status --output text)
+    done
+    aws ssm get-command-invocation --command-id "$id" --instance-id "$instance" \
+      --query '[StandardOutputContent,StandardErrorContent]' --output text
+    [ "$status" = "Success" ]
+    ;;
+  *) echo "usage: $0 plan|up|down|test-rollback" >&2; exit 2 ;;
 esac

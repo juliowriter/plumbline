@@ -21,6 +21,7 @@ The server runs Caddy (HTTPS), the API, the worker and PostgreSQL with `deploy/c
 | `make plan` | Shows changes. Creates the state bucket the first time |
 | `make up` | Creates or updates everything, stores the secrets, prints the IP. Terraform asks before each part |
 | `make deploy` | Starts the Deploy workflow for the current commit; refuses unless every check passed |
+| `make test-rollback` | Runs the local `deploy/deploy.sh` with two broken versions on the live server and checks that both are undone. Run it after changing the deploy |
 | `make down` | Saves a backup, confirms it, then removes the site. Stops if the backup fails |
 
 Secrets come from `infra/local.env` (not in git). They go to Secrets Manager through stdin and never reach the Terraform state. After changing one, run `make up` and `make deploy`.
