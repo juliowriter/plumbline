@@ -1,0 +1,251 @@
+{
+  "date": "2026-12-24",
+  "summary": {
+    "repositories": 8,
+    "failed": 0,
+    "groups": {
+      "tuning": {
+        "cells": 40,
+        "within_one": 0.85,
+        "exact": 0.65,
+        "average_difference": -0.175,
+        "best_constant": 0.7
+      }
+    },
+    "categories": {
+      "project_rules": {
+        "cells": 8,
+        "within_one": 1.0,
+        "exact": 1.0,
+        "average_difference": 0.0,
+        "best_constant": 0.5
+      },
+      "documentation": {
+        "cells": 8,
+        "within_one": 1.0,
+        "exact": 0.75,
+        "average_difference": 0.0,
+        "best_constant": 0.875
+      },
+      "tests": {
+        "cells": 8,
+        "within_one": 0.75,
+        "exact": 0.625,
+        "average_difference": -0.625,
+        "best_constant": 0.875
+      },
+      "deploy_safety": {
+        "cells": 8,
+        "within_one": 0.875,
+        "exact": 0.5,
+        "average_difference": 0.25,
+        "best_constant": 0.5
+      },
+      "change_history": {
+        "cells": 8,
+        "within_one": 0.625,
+        "exact": 0.375,
+        "average_difference": -0.5,
+        "best_constant": 0.75
+      }
+    },
+    "evidence": 284,
+    "evidence_valid": 1.0,
+    "average_cost_usd": 0.01014175,
+    "median_seconds": 233.278902
+  },
+  "cases": [
+    {
+      "alias": "santa.tyo.ai",
+      "group": "tuning",
+      "scores": {
+        "project_rules": 4,
+        "documentation": 4,
+        "tests": 2,
+        "deploy_safety": 3,
+        "change_history": 4
+      },
+      "total": 85,
+      "evidence": 42,
+      "valid": 42,
+      "cost_usd": 0.010814,
+      "seconds": 38.523572,
+      "version": "6:claude-haiku-5-5",
+      "hand": {
+        "project_rules": 4,
+        "documentation": 4,
+        "tests": 2,
+        "deploy_safety": 3,
+        "change_history": 4
+      }
+    },
+    {
+      "alias": "jrocha-framework",
+      "group": "tuning",
+      "scores": {
+        "project_rules": 0,
+        "documentation": 0,
+        "tests": 0,
+        "deploy_safety": 1,
+        "change_history": 0
+      },
+      "total": 5,
+      "evidence": 20,
+      "valid": 20,
+      "cost_usd": 0.003678,
+      "seconds": 44.307976,
+      "version": "6:claude-haiku-5-5",
+      "hand": {
+        "project_rules": 0,
+        "documentation": 0,
+        "tests": 0,
+        "deploy_safety": 0,
+        "change_history": 0
+      }
+    },
+    {
+      "alias": "webimages-converter",
+      "group": "tuning",
+      "scores": {
+        "project_rules": 0,
+        "documentation": 4,
+        "tests": 2,
+        "deploy_safety": 1,
+        "change_history": 4
+      },
+      "total": 55,
+      "evidence": 32,
+      "valid": 32,
+      "cost_usd": 0.009358,
+      "seconds": 239.709204,
+      "version": "6:claude-haiku-5-5",
+      "hand": {
+        "project_rules": 0,
+        "documentation": 4,
+        "tests": 2,
+        "deploy_safety": 1,
+        "change_history": 4
+      }
+    },
+    {
+      "alias": "tayonsign",
+      "group": "tuning",
+      "scores": {
+        "project_rules": 0,
+        "documentation": 4,
+        "tests": 2,
+        "deploy_safety": 1,
+        "change_history": 2
+      },
+      "total": 45,
+      "evidence": 30,
+      "valid": 30,
+      "cost_usd": 0.00836,
+      "seconds": 368.472536,
+      "version": "6:claude-haiku-5-5",
+      "hand": {
+        "project_rules": 0,
+        "documentation": 4,
+        "tests": 2,
+        "deploy_safety": 1,
+        "change_history": 4
+      }
+    },
+    {
+      "alias": "jobapply",
+      "group": "tuning",
+      "scores": {
+        "project_rules": 4,
+        "documentation": 4,
+        "tests": 2,
+        "deploy_safety": 3,
+        "change_history": 3
+      },
+      "total": 80,
+      "evidence": 43,
+      "valid": 43,
+      "cost_usd": 0.011521,
+      "seconds": 254.338237,
+      "version": "6:claude-haiku-5-5",
+      "hand": {
+        "project_rules": 4,
+        "documentation": 4,
+        "tests": 4,
+        "deploy_safety": 4,
+        "change_history": 4
+      }
+    },
+    {
+      "alias": "app.closetcellar.com",
+      "group": "tuning",
+      "scores": {
+        "project_rules": 4,
+        "documentation": 3,
+        "tests": 2,
+        "deploy_safety": 3,
+        "change_history": 2
+      },
+      "total": 70,
+      "evidence": 42,
+      "valid": 42,
+      "cost_usd": 0.014554,
+      "seconds": 233.278902,
+      "version": "6:claude-haiku-5-5",
+      "hand": {
+        "project_rules": 4,
+        "documentation": 4,
+        "tests": 4,
+        "deploy_safety": 4,
+        "change_history": 4
+      }
+    },
+    {
+      "alias": "gogetit.tyo.ai",
+      "group": "tuning",
+      "scores": {
+        "project_rules": 0,
+        "documentation": 3,
+        "tests": 2,
+        "deploy_safety": 3,
+        "change_history": 2
+      },
+      "total": 50,
+      "evidence": 33,
+      "valid": 33,
+      "cost_usd": 0.008569,
+      "seconds": 153.48009,
+      "version": "6:claude-haiku-5-5",
+      "hand": {
+        "project_rules": 0,
+        "documentation": 2,
+        "tests": 2,
+        "deploy_safety": 0,
+        "change_history": 0
+      }
+    },
+    {
+      "alias": "private-01",
+      "group": "tuning",
+      "scores": {
+        "project_rules": 4,
+        "documentation": 4,
+        "tests": 2,
+        "deploy_safety": 3,
+        "change_history": 3
+      },
+      "total": 80,
+      "evidence": 42,
+      "valid": 42,
+      "cost_usd": 0.01428,
+      "seconds": 102.064215,
+      "version": "6:claude-haiku-5-5",
+      "hand": {
+        "project_rules": 4,
+        "documentation": 4,
+        "tests": 3,
+        "deploy_safety": 3,
+        "change_history": 4
+      }
+    }
+  ]
+}

@@ -39,6 +39,26 @@ A repository that was looked at while changing checks, prompts or guides belongs
 
 The set has one owner and one scorer. It shows agreement with that person's judgment, not general accuracy.
 
+## Results
+
+Version 6, 2026-12-24. The held-out group was run once, after the version was committed.
+
+| | Held out (60 scores) | Tuning (40 scores) | Tuning with Haiku 5.5 |
+|---|---|---|---|
+| Within one point | 85% | 85% | 85% |
+| Exact | 43% | 65% | 65% |
+| Constant guess, within one point | 68% | 70% | 70% |
+| Average difference | +0.18 | -0.17 | -0.17 |
+| Evidence valid | 100% of 376 | 100% of 281 | 100% of 284 |
+| Cost per review | $0.12 | $0.15 | $0.01 |
+
+- Weakest held-out categories: Tests 67% and Deploy safety 75%. A constant guess reaches 83% and 75% there.
+- The owner corrected hand scores after seeing the first tuning results, so the tuning column is not independent. No held-out result had been shown.
+- One more held-out miss would have put the result under the 85% target.
+- Haiku gave the same 40 scores as Sonnet. The quality of its written findings and fixes was not measured, so Sonnet stays the default.
+- After any change to checks, prompts, guides or scoring, the held-out numbers describe the old version. A new claim needs new held-out repositories.
+- The gate was proven with a pull request whose prompt always answered 0: exact agreement on the gate repositories fell from 68% to 48%, and the workflow failed.
+
 ## Search
 
 `make eval-retrieval` asks the 24 questions with no hint about folders, and reports how often a right file is first, in the top 3 and in the top 5. Reviews do better than this, because they search in chosen files. With 24 questions, one question is 4 points, so small differences mean little.

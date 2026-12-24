@@ -1,0 +1,347 @@
+{
+  "date": "2026-12-24",
+  "summary": {
+    "repositories": 12,
+    "failed": 0,
+    "groups": {
+      "held_out": {
+        "cells": 60,
+        "within_one": 0.85,
+        "exact": 0.43333333333333335,
+        "average_difference": 0.18333333333333332,
+        "best_constant": 0.6833333333333333
+      }
+    },
+    "categories": {
+      "project_rules": {
+        "cells": 12,
+        "within_one": 1.0,
+        "exact": 0.5,
+        "average_difference": 0.0,
+        "best_constant": 0.6666666666666666
+      },
+      "documentation": {
+        "cells": 12,
+        "within_one": 0.9166666666666666,
+        "exact": 0.5833333333333334,
+        "average_difference": -0.4166666666666667,
+        "best_constant": 0.6666666666666666
+      },
+      "tests": {
+        "cells": 12,
+        "within_one": 0.6666666666666666,
+        "exact": 0.5833333333333334,
+        "average_difference": 0.25,
+        "best_constant": 0.8333333333333334
+      },
+      "deploy_safety": {
+        "cells": 12,
+        "within_one": 0.75,
+        "exact": 0.08333333333333333,
+        "average_difference": 0.4166666666666667,
+        "best_constant": 0.75
+      },
+      "change_history": {
+        "cells": 12,
+        "within_one": 0.9166666666666666,
+        "exact": 0.4166666666666667,
+        "average_difference": 0.6666666666666666,
+        "best_constant": 0.75
+      }
+    },
+    "evidence": 376,
+    "evidence_valid": 1.0,
+    "average_cost_usd": 0.11786799999999999,
+    "median_seconds": 107.524866
+  },
+  "cases": [
+    {
+      "alias": "mail-importer",
+      "group": "held_out",
+      "scores": {
+        "project_rules": 0,
+        "documentation": 3,
+        "tests": 2,
+        "deploy_safety": 1,
+        "change_history": 1
+      },
+      "total": 35,
+      "evidence": 28,
+      "valid": 28,
+      "cost_usd": 0.106568,
+      "seconds": 66.367419,
+      "version": "6:claude-sonnet-5-6",
+      "hand": {
+        "project_rules": 0,
+        "documentation": 3,
+        "tests": 0,
+        "deploy_safety": 0,
+        "change_history": 0
+      }
+    },
+    {
+      "alias": "java-utils-mail-dkim",
+      "group": "held_out",
+      "scores": {
+        "project_rules": 0,
+        "documentation": 2,
+        "tests": 0,
+        "deploy_safety": 1,
+        "change_history": 1
+      },
+      "total": 20,
+      "evidence": 24,
+      "valid": 24,
+      "cost_usd": 0.079612,
+      "seconds": 44.30949,
+      "version": "6:claude-sonnet-5-6",
+      "hand": {
+        "project_rules": 0,
+        "documentation": 3,
+        "tests": 0,
+        "deploy_safety": 0,
+        "change_history": 0
+      }
+    },
+    {
+      "alias": "private-02",
+      "group": "held_out",
+      "scores": {
+        "project_rules": 3,
+        "documentation": 3,
+        "tests": 2,
+        "deploy_safety": 3,
+        "change_history": 4
+      },
+      "total": 75,
+      "evidence": 40,
+      "valid": 40,
+      "cost_usd": 0.192286,
+      "seconds": 262.689389,
+      "version": "6:claude-sonnet-5-6",
+      "hand": {
+        "project_rules": 4,
+        "documentation": 4,
+        "tests": 0,
+        "deploy_safety": 3,
+        "change_history": 4
+      }
+    },
+    {
+      "alias": "private-03",
+      "group": "held_out",
+      "scores": {
+        "project_rules": 2,
+        "documentation": 0,
+        "tests": 2,
+        "deploy_safety": 1,
+        "change_history": 1
+      },
+      "total": 30,
+      "evidence": 37,
+      "valid": 37,
+      "cost_usd": 0.13595,
+      "seconds": 189.358207,
+      "version": "6:claude-sonnet-5-6",
+      "hand": {
+        "project_rules": 1,
+        "documentation": 3,
+        "tests": 0,
+        "deploy_safety": 0,
+        "change_history": 0
+      }
+    },
+    {
+      "alias": "private-04",
+      "group": "held_out",
+      "scores": {
+        "project_rules": 4,
+        "documentation": 4,
+        "tests": 2,
+        "deploy_safety": 2,
+        "change_history": 4
+      },
+      "total": 80,
+      "evidence": 44,
+      "valid": 44,
+      "cost_usd": 0.201392,
+      "seconds": 207.520827,
+      "version": "6:claude-sonnet-5-6",
+      "hand": {
+        "project_rules": 4,
+        "documentation": 4,
+        "tests": 3,
+        "deploy_safety": 4,
+        "change_history": 4
+      }
+    },
+    {
+      "alias": "private-05",
+      "group": "held_out",
+      "scores": {
+        "project_rules": 3,
+        "documentation": 4,
+        "tests": 1,
+        "deploy_safety": 1,
+        "change_history": 4
+      },
+      "total": 65,
+      "evidence": 33,
+      "valid": 33,
+      "cost_usd": 0.128888,
+      "seconds": 107.524866,
+      "version": "6:claude-sonnet-5-6",
+      "hand": {
+        "project_rules": 4,
+        "documentation": 4,
+        "tests": 3,
+        "deploy_safety": 4,
+        "change_history": 4
+      }
+    },
+    {
+      "alias": "private-06",
+      "group": "held_out",
+      "scores": {
+        "project_rules": 0,
+        "documentation": 0,
+        "tests": 0,
+        "deploy_safety": 1,
+        "change_history": 0
+      },
+      "total": 5,
+      "evidence": 26,
+      "valid": 26,
+      "cost_usd": 0.089154,
+      "seconds": 139.139076,
+      "version": "6:claude-sonnet-5-6",
+      "hand": {
+        "project_rules": 0,
+        "documentation": 0,
+        "tests": 0,
+        "deploy_safety": 0,
+        "change_history": 0
+      }
+    },
+    {
+      "alias": "private-07",
+      "group": "held_out",
+      "scores": {
+        "project_rules": 0,
+        "documentation": 0,
+        "tests": 0,
+        "deploy_safety": 1,
+        "change_history": 1
+      },
+      "total": 10,
+      "evidence": 27,
+      "valid": 27,
+      "cost_usd": 0.088264,
+      "seconds": 149.162497,
+      "version": "6:claude-sonnet-5-6",
+      "hand": {
+        "project_rules": 0,
+        "documentation": 0,
+        "tests": 0,
+        "deploy_safety": 0,
+        "change_history": 0
+      }
+    },
+    {
+      "alias": "private-08",
+      "group": "held_out",
+      "scores": {
+        "project_rules": 0,
+        "documentation": 2,
+        "tests": 0,
+        "deploy_safety": 2,
+        "change_history": 2
+      },
+      "total": 30,
+      "evidence": 27,
+      "valid": 27,
+      "cost_usd": 0.123232,
+      "seconds": 43.600387,
+      "version": "6:claude-sonnet-5-6",
+      "hand": {
+        "project_rules": 0,
+        "documentation": 2,
+        "tests": 0,
+        "deploy_safety": 0,
+        "change_history": 1
+      }
+    },
+    {
+      "alias": "private-09",
+      "group": "held_out",
+      "scores": {
+        "project_rules": 2,
+        "documentation": 0,
+        "tests": 0,
+        "deploy_safety": 1,
+        "change_history": 1
+      },
+      "total": 20,
+      "evidence": 25,
+      "valid": 25,
+      "cost_usd": 0.04739,
+      "seconds": 36.419385,
+      "version": "6:claude-sonnet-5-6",
+      "hand": {
+        "project_rules": 1,
+        "documentation": 1,
+        "tests": 0,
+        "deploy_safety": 0,
+        "change_history": 0
+      }
+    },
+    {
+      "alias": "private-10",
+      "group": "held_out",
+      "scores": {
+        "project_rules": 2,
+        "documentation": 1,
+        "tests": 0,
+        "deploy_safety": 1,
+        "change_history": 2
+      },
+      "total": 30,
+      "evidence": 30,
+      "valid": 30,
+      "cost_usd": 0.10249,
+      "seconds": 38.614458,
+      "version": "6:claude-sonnet-5-6",
+      "hand": {
+        "project_rules": 1,
+        "documentation": 0,
+        "tests": 0,
+        "deploy_safety": 0,
+        "change_history": 2
+      }
+    },
+    {
+      "alias": "private-11",
+      "group": "held_out",
+      "scores": {
+        "project_rules": 3,
+        "documentation": 4,
+        "tests": 0,
+        "deploy_safety": 1,
+        "change_history": 4
+      },
+      "total": 60,
+      "evidence": 35,
+      "valid": 35,
+      "cost_usd": 0.11919,
+      "seconds": 38.990193,
+      "version": "6:claude-sonnet-5-6",
+      "hand": {
+        "project_rules": 4,
+        "documentation": 4,
+        "tests": 0,
+        "deploy_safety": 0,
+        "change_history": 2
+      }
+    }
+  ]
+}

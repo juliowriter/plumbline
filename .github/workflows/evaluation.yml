@@ -35,7 +35,7 @@ jobs:
       - run: uv sync --frozen --no-dev
       - uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ vars.AWS_EMBEDDINGS_ROLE }}
+          role-to-assume: ${{ secrets.AWS_EMBEDDINGS_ROLE }}
           aws-region: us-east-2
       - run: uv run --no-dev python -m plumbline.evaluation.report gate -- uv run --no-dev python -m plumbline.evaluation.run
         env:
