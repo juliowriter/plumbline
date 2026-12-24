@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     daily_limit_usd: float = 5.0
     visitor_daily_reviews: int = 3
     visitor_secret: SecretStr = SecretStr("development")
+    # Only for comparing the search; the live site has neither
+    azure_search_endpoint: str = Field("", validation_alias="AZURE_SEARCH_ENDPOINT")
+    azure_search_key: SecretStr = Field(SecretStr(""), validation_alias="AZURE_SEARCH_KEY")
     langfuse_public_key: str = Field("", validation_alias="LANGFUSE_PUBLIC_KEY")
     langfuse_secret_key: SecretStr = Field(SecretStr(""), validation_alias="LANGFUSE_SECRET_KEY")
     langfuse_base_url: str = Field(

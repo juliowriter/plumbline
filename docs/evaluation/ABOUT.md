@@ -63,6 +63,8 @@ Version 6, 2026-12-24. The held-out group was run once, after the version was co
 
 `make eval-retrieval` asks the 24 questions with no hint about folders, and reports how often a right file is first, in the top 3 and in the top 5. Reviews do better than this, because they search in chosen files. With 24 questions, one question is 4 points, so small differences mean little.
 
+`make eval-retrieval ENGINE=azure` asks the same questions of Azure AI Search, with the same pieces and the same vectors, so only the search differs. Both compare every vector and merge two rankings. Azure scores words with BM25 and its standard analyzer; PostgreSQL uses `ts_rank_cd` and skips common words. The repositories must be public.
+
 | Date | Change | Top 1 | Top 3 | Top 5 |
 |---|---|---|---|---|
 | 2026-12-23 | First measurement | 42% | 71% | 83% |
@@ -70,7 +72,7 @@ Version 6, 2026-12-24. The held-out group was run once, after the version was co
 
 ## Regression gate
 
-`.github/workflows/evaluation.yml` reviews five public repositories when code, guides or the baseline change, and compares them with `evals/baseline.json`. It fails when a review fails, any evidence is invalid, or agreement drops by more than 8 points (two of the 25 scores). It costs under a dollar a run and never runs for pull requests from forks. It runs only in the private working repository, which holds the keys.
+`.github/workflows/evaluation.yml` reviews five public repositories when code, guides or the baseline change, and compares them with `evals/baseline.json`. It fails when a review fails, any evidence is invalid, or agreement drops by more than 8 points (two of the 25 scores). It also reviews Plumbline itself at the same commit and fails below 90 of 100. That is a check on this repository, not proof of accuracy: the same person wrote the tool and the project. It costs under a dollar a run and never runs for pull requests from forks. It runs only in the private working repository, which holds the keys.
 
 After an accepted change in scoring, run `make eval GROUP=tuning` and then `uv run python -m plumbline.evaluation.report baseline`, and commit the new baseline. Never do that only to make a failing gate pass.
 

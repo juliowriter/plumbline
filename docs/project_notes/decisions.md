@@ -4,6 +4,9 @@ Decisions made after the build brief, newest first. They win over the brief.
 
 ---
 
+## 2026-12-24 — Azure AI Search only for the comparison
+It implements the same `Retriever` interface but is used only by `make eval-retrieval`. The live site stays on PostgreSQL, so it needs no second cloud and private code can't reach Azure. Rejected for now: Azure OpenAI as a fallback model, because its scores would need their own evaluation.
+
 ## 2026-12-24 — Two Terraform parts
 Reports, backups and images are in `infra/base`, which `make down` never touches, so the paid server can be removed and brought back without losing anything.
 

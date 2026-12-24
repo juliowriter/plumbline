@@ -1,7 +1,7 @@
 """Runs evaluation cases next to the database. Reads a job from stdin, prints JSON lines.
 
-The job carries the GitHub token, so a token that can read private repositories is never
-stored on the server. Results name a case only by its alias.
+The job carries the GitHub token and the Azure key, so neither is stored on the server.
+Results name a case only by its alias.
 """
 
 import json
@@ -63,15 +63,21 @@ def review(settings: Settings, reader: GitHubReader, case: dict) -> dict:
     }
 
 
-def retrieval(settings: Settings, reader: GitHubReader, job: dict) -> list[dict]:
+def retrieval(settings: Settings, reader: GitHubReader, job: dict, azure: dict) -> list[dict]:
     """Where the right file lands for each question, searching the whole repository."""
     from plumbline.providers.titan import TitanEmbedder
+    from plumbline.retrieval.azure import AzureRetriever
     from plumbline.retrieval.postgres import PostgresRetriever
 
+    # `head` refuses private repositories, so none can reach Azure
     snapshot = redact(reader.read_at(reader.head(job["repo"], ref=job["sha"])))
     results = []
     with db.connect(settings.database_url.get_secret_value()) as conn:
-        retriever = PostgresRetriever(conn, TitanEmbedder(settings.aws_region))
+        embedder = TitanEmbedder(settings.aws_region)
+        if azure:
+            retriever = AzureRetriever(azure["endpoint"], azure["key"], embedder)
+        else:
+            retriever = PostgresRetriever(conn, embedder)
         run_id = db.start(conn, job["repo"])
         try:
             retriever.index(
@@ -85,6 +91,8 @@ def retrieval(settings: Settings, reader: GitHubReader, job: dict) -> list[dict]
                 rank = next((i for i, f in enumerate(files, 1) if f in q["files"]), None)
                 results.append({"question": q["question"], "rank": rank, "found": files})
         finally:
+            if azure:
+                retriever.remove(run_id)
             conn.execute("DELETE FROM runs WHERE id = %s", (run_id,))
     return results
 
@@ -99,7 +107,10 @@ def main() -> None:
     failed = False
     with GitHubReader(token) as reader, ThreadPoolExecutor(AT_ONCE) as pool:
         if job["kind"] == "retrieval":
-            for found in pool.map(lambda j: retrieval(settings, reader, j), job["cases"]):
+            azure = job.get("azure") or {}
+            # Azure's free service holds three indexes, so its cases run one at a time
+            run_all = map if azure else pool.map
+            for found in run_all(lambda j: retrieval(settings, reader, j, azure), job["cases"]):
                 for line in found:
                     print(json.dumps(line), flush=True)
             return

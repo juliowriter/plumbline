@@ -43,6 +43,7 @@ To open the API from your computer, run `ssh -L 8000:127.0.0.1:8000 user@contain
 | `PLUMBLINE_DAILY_LIMIT_USD`, `PLUMBLINE_VISITOR_DAILY_REVIEWS` | API | Default 5.00 and 3 |
 | `PLUMBLINE_VISITOR_SECRET` | API | Key for the visitor hash |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | Worker, CLI | Tracing of public reviews; optional. The address depends on the account's region |
+| `AZURE_SEARCH_ENDPOINT`, `AZURE_SEARCH_KEY` | `make eval-retrieval ENGINE=azure` | Azure AI Search, for the comparison only. Never on the live site |
 | `PLUMBLINE_TEST_DATABASE_URL` | Tests | Server where tests create and drop the `plumbline_test` database |
 
 The worker's token must only have public access, because the worker reviews addresses that anyone can enter.

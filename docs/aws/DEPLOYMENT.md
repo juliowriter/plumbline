@@ -35,7 +35,7 @@ After `make down` and `make up` the site has a new IP, so the DNS record must ch
 3. Switch. Caddy holds requests while the API restarts. The worker gets four minutes to finish its review.
 4. Check the API and the worker. If either is unhealthy, the previous release starts again and the deploy fails.
 
-**The smoke test applies new migrations to the live database** while the old version still runs, and a rollback doesn't undo them. So migrations may only add things; remove a column one release after the code stops using it.
+**The smoke test applies new migrations to the live database** while the old version still runs, and a rollback doesn't undo them. So migrations may only add things, which `tests/unit/test_migrations.py` checks; remove a column one release after the code stops using it.
 
 GitHub's role can only push images and run the `plumbline-deploy` document with a commit id, never a free command.
 

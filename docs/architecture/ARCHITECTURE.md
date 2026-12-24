@@ -21,11 +21,12 @@ What each module does and how a review moves through the system. Read before add
 | `domain/findings.py` | Confirms the model's quotes and finds their lines |
 | `domain/chunking.py` | Splits files into pieces for search |
 | `domain/budget.py` | Reserves money before each model call |
+| `domain/progress.py` | The steps shown while a review runs |
 | `domain/report.py` | Builds the Markdown report and escapes repository text |
 | `agent/graph.py`, `agent/prompts.py` | The review graph, prompts, search queries and answer shapes |
 | `knowledge/` | Seven guides on what good looks like, given to the model |
 | `providers/` | Claude and Titan embeddings behind the interfaces in `base.py` |
-| `retrieval/` | `Retriever` interface and hybrid search in PostgreSQL |
+| `retrieval/` | `Retriever` interface, hybrid search in PostgreSQL, and in Azure AI Search for the comparison only |
 | `evaluation/` | Golden set, hand scoring, runner and metrics; see `docs/evaluation/` |
 | `tracing.py` | Optional Langfuse traces of public reviews |
 | `service.py` | Runs one review: saved report, graph, storage, errors |

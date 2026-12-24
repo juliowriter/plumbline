@@ -106,6 +106,7 @@ def test_private_repositories_are_never_listed_in_git():
 
 
 def test_gate_stops_on_worse_scores_and_missing_results(golden, monkeypatch):
+    monkeypatch.delenv("GITHUB_REPOSITORY", raising=False)  # set when this runs on GitHub
     monkeypatch.setattr(report, "GATE_REPOS", ("a", "b"))
     monkeypatch.setattr(report, "RESULTS", golden)
     monkeypatch.setattr(report, "BASELINE", golden / "baseline.json")
@@ -118,4 +119,13 @@ def test_gate_stops_on_worse_scores_and_missing_results(golden, monkeypatch):
     for bad in ([case("a", 1), case("b", 3)], [case("a", 3)]):
         monkeypatch.setattr(report, "_run", lambda *_, bad=bad: bad)
         with pytest.raises(SystemExit, match="got worse"):
+            report.gate(["x"])
+
+    monkeypatch.setenv("GITHUB_REPOSITORY", "o/plumbline")
+    own = {"alias": "plumbline", "group": "own", "scores": scores(4)}
+    monkeypatch.setattr(report, "_run", lambda *_: [*good, {**own, "total": 95}])
+    report.gate(["x"])
+    for low in ({**own, "total": 85}, {**own, "error": "x"}):
+        monkeypatch.setattr(report, "_run", lambda *_, low=low: [*good, low])
+        with pytest.raises(SystemExit, match="below 90"):
             report.gate(["x"])

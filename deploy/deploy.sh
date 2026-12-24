@@ -84,7 +84,7 @@ if [ -z "$previous" ]; then
   echo "!! The first deploy is not healthy and there is nothing to go back to" >&2
   exit 1
 fi
-echo "!! The new version is not healthy; going back" >&2
+echo "!! The new version is not healthy; rolling back" >&2
 if switch "$previous"; then echo "!! The previous version is live again" >&2
-else echo "!! Going back failed too; the site needs attention" >&2; fi
+else echo "!! Rolling back failed too; the site needs attention" >&2; fi
 exit 1

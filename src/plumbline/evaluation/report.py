@@ -1,12 +1,13 @@
 """Sends evaluation jobs to where the database is and writes the results.
 
 python -m plumbline.evaluation.report reviews tuning|held_out|all -- <command that runs a job>
-python -m plumbline.evaluation.report retrieval -- <command that runs a job>
+python -m plumbline.evaluation.report retrieval pgvector|azure -- <command that runs a job>
 python -m plumbline.evaluation.report baseline
 python -m plumbline.evaluation.report gate -- <command that runs a job>
 """
 
 import json
+import os
 import subprocess
 import sys
 from datetime import UTC, datetime
@@ -21,6 +22,7 @@ BASELINE = Path("evals/baseline.json")
 GATE_REPOS = (
     "santa.tyo.ai", "jrocha-framework", "webimages-converter", "jobapply", "app.closetcellar.com",
 )  # fmt: skip
+OWN_GOAL = 90  # Plumbline's score for its own repository
 ALLOWED_DROP = 0.08  # two of the 25 scores; the model's ratings vary a little between runs
 
 
@@ -63,10 +65,20 @@ def reviews(group: str, command: list[str]) -> None:
     )
 
 
-def retrieval(command: list[str]) -> None:
-    results = _run(command, {"kind": "retrieval", "cases": json.loads(QUESTIONS.read_text())})
+def retrieval(engine: str, command: list[str]) -> None:
+    job = {"kind": "retrieval", "cases": json.loads(QUESTIONS.read_text())}
+    if engine == "azure":
+        settings = Settings()
+        key = settings.azure_search_key.get_secret_value()
+        if not (settings.azure_search_endpoint and key):
+            sys.exit("Set AZURE_SEARCH_ENDPOINT and AZURE_SEARCH_KEY in .env")
+        job["azure"] = {"endpoint": settings.azure_search_endpoint, "key": key}
+    results = _run(command, job)
     rates = metrics.hit_rate([r["rank"] for r in results])
-    cases.write_json(RESULTS / "retrieval-pgvector.json", {"summary": rates, "questions": results})
+    if rates["questions"] != sum(len(c["questions"]) for c in job["cases"]):
+        sys.exit("Some questions have no result; nothing was saved")
+    record = {"date": datetime.now(UTC).date().isoformat(), "summary": rates, "questions": results}
+    cases.write_json(RESULTS / f"retrieval-{engine}.json", record)
     print(json.dumps(rates))
     for r in results:
         if r["rank"] is None or r["rank"] > 3:
@@ -87,7 +99,12 @@ def gate(command: list[str]) -> None:
     before = json.loads(BASELINE.read_text())
     public = json.loads(cases.PUBLIC.read_text())
     todo = [{**c, "private": False} for c in public if c["alias"] in GATE_REPOS]
-    results = _run(command, {"kind": "reviews", "cases": todo})
+    # GitHub sets these. The working repository is private, but its code gets published
+    own = {"alias": "plumbline", "repo": os.environ.get("GITHUB_REPOSITORY", ""),
+           "sha": os.environ.get("GITHUB_SHA", ""), "group": "own", "private": True}  # fmt: skip
+    results = _run(command, {"kind": "reviews", "cases": [*todo, own] if own["repo"] else todo})
+    itself = next((r for r in results if r["alias"] == own["alias"]), {})
+    results = [r for r in results if r["alias"] != own["alias"]]
     found = {r["alias"] for r in results}
     results += [
         {"alias": c["alias"], "group": c["group"], "error": "no result"}
@@ -95,7 +112,12 @@ def gate(command: list[str]) -> None:
     ]  # fmt: skip
     now = metrics.summarize(results, before["hand"])
     print(json.dumps({"baseline": before["summary"], "now": now}, indent=2))
-    if problems := metrics.gate(now, before["summary"], ALLOWED_DROP):
+    problems = metrics.gate(now, before["summary"], ALLOWED_DROP)
+    if own["repo"]:
+        print(f"Own repository: {itself.get('total')} of 100, {itself.get('scores')}")
+        if itself.get("total", 0) < OWN_GOAL:
+            problems.append(f"its own repository scores below {OWN_GOAL}")
+    if problems:
         sys.exit("The evaluation got worse:\n- " + "\n- ".join(problems))
 
 
@@ -105,7 +127,7 @@ if __name__ == "__main__":
     split = sys.argv.index("--")
     options, command = sys.argv[1:split], sys.argv[split + 1 :]
     if options[0] == "retrieval":
-        retrieval(command)
+        retrieval(options[1], command)
     elif options[0] == "gate":
         gate(command)
     else:

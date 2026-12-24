@@ -2,9 +2,59 @@
 
 **Try it: [plumbline.tyo.ai](https://plumbline.tyo.ai)**
 
-Plumbline scores how ready a GitHub repository is for AI-assisted development. It looks at five areas: project rules, documentation, tests, deploy safety and change history. Every finding points to a file and line, a commit, or the places that were searched.
+Plumbline scores how ready a GitHub repository is for AI-assisted development. It looks at five areas: project rules, documentation, tests, deploy safety and change history. You get a score out of 100, what to fix first, and evidence for every finding: a file and line, a commit, or the places that were searched.
 
-**Status:** live on AWS. The scores are [measured against a person's](docs/evaluation/ABOUT.md): on 12 repositories kept aside for the test, 85% are within one point. The 12 belong to the same person who scored them, so this shows agreement with one judgment, not general accuracy.
+It is built on one idea: **the model reads and explains, and code decides.** The model never sets the final score, and a finding is dropped when its quote isn't in the file.
+
+## Results
+
+One person scored 20 repositories by hand. Eight were used to tune the tool. The other 12 were held out: scored before any of their results were shown, and reviewed once.
+
+| | 12 held-out repositories |
+|---|---|
+| Scores within one point of the person's (0-4) | **85%** (51 of 60) |
+| The same, by always guessing one score | 68% |
+| Identical scores | 43% |
+| Evidence that really exists in the repository | **100%** (376 of 376) |
+| Cost of one review | **$0.12** |
+| Time for one review, median | 108 seconds |
+
+What these numbers don't show:
+
+- The repositories and the scores come from the same person, so this is agreement with one judgment, not general accuracy.
+- 85% was the target, and one more miss would have put it below.
+- It is weakest on tests, where 67% is worse than a constant guess (83%), and on deploy safety, where 75% only equals one.
+
+The search finds a right file in its top 5 for 21 of 24 questions. [How everything is measured](docs/evaluation/ABOUT.md).
+
+## How it works
+
+```mermaid
+flowchart LR
+    V[Visitor] --> C[Caddy, HTTPS] --> A[FastAPI]
+    A --> P[(PostgreSQL + pgvector)]
+    A --> Q[SQS] --> W[Worker]
+    W --> P
+    W --> G[GitHub API]
+    W --> T[Titan embeddings, Bedrock]
+    W --> M[Claude]
+    W --> S[(S3 reports)]
+```
+
+Each review is a LangGraph graph:
+
+```mermaid
+flowchart LR
+    R[Read files] --> I[Hide secrets, index] --> F[20 fact checks] --> X[Rate 5 areas in parallel]
+    X --> Y{Quotes confirmed?}
+    Y -- too few, once --> X
+    Y -- yes --> Z[Score in code, write summary] --> E[Save report]
+```
+
+- **Search** combines meaning (vectors) and words (full text) in PostgreSQL. Azure AI Search sits behind the same interface, for comparison.
+- **Cost** is reserved before each model call. A review stops at $0.50, and the site at $5 a day.
+- **AWS** is one small server, about $18 a month, described in Terraform: `make up` creates it and `make down` removes it. A deploy that fails its health check rolls back by itself.
+- **Every change** is tested, and changes to the code or guides must also keep the evaluation results. Plumbline must score its own repository at 90 or more.
 
 ## Run it yourself
 

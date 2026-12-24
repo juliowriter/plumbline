@@ -67,5 +67,5 @@ score:  ## Score the golden set by hand; it saves after every answer
 eval: remote-keys  ## make eval GROUP=tuning|held_out|all; spends about $$0.17 per repository
 	uv run python -m plumbline.evaluation.report reviews $(or $(GROUP),tuning) -- $(JOB)
 
-eval-retrieval: remote-keys  ## How often the search finds the right file
-	uv run python -m plumbline.evaluation.report retrieval -- $(JOB)
+eval-retrieval: remote-keys  ## How often the search finds the right file; ENGINE=azure for Azure
+	uv run python -m plumbline.evaluation.report retrieval $(or $(ENGINE),pgvector) -- $(JOB)

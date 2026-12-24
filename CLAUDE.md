@@ -25,9 +25,10 @@ make remote-up                      # build and start API, worker and database t
 make remote-review REPO=owner/name  # full review there; spends money
 make test-live                      # injection test with the real model; a few cents
 make score                          # hand-score the golden set (the owner does this)
+make eval-retrieval                 # search hit rate; ENGINE=azure for Azure AI Search
 make eval GROUP=tuning              # compare reviews with the hand scores; spends money
 make deploy                         # deploy this commit to AWS; needs the owner's approval
-make publish                        # copy main to the public repo after all checks pass
+make publish                        # copy main to the public repo after all checks pass; needs the owner's approval
 make remote-logs                    # recent logs
 ```
 Containers never run on the development server, which has too little memory. Setup: `docs/environments/SETUP.md`.
