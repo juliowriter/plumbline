@@ -5,7 +5,6 @@ What is unfinished, and what the owner needs to provide.
 ---
 
 ## Owner
-- Confirm the AWS alert email, or failure alerts don't arrive (still unconfirmed on 2026-12-24)
 - Renew the live site's GitHub token before it expires
 
 ## Not tested
