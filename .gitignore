@@ -11,3 +11,7 @@ reports/
 local.mk
 .aws-dev/
 evals/local/
+.terraform/
+*.tfplan
+*.tfstate*
+infra/local.env

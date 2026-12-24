@@ -25,7 +25,7 @@ make test-live                       # hostile-repository test with the real mod
 
 It is shared with another service and has no swap, so every container has a memory limit: database 768 MB, worker 768 MB, API 384 MB, and tests 512 MB while they run.
 
-To open the API from your computer, run `ssh -L 8000:127.0.0.1:8000 user@container-server` and visit `http://localhost:8000/docs`.
+To open the API from your computer, run `ssh -L 8000:127.0.0.1:8000 user@container-server` and visit `http://localhost:8000`.
 
 ## Settings
 
@@ -39,6 +39,9 @@ To open the API from your computer, run `ssh -L 8000:127.0.0.1:8000 user@contain
 | `PLUMBLINE_AWS_REGION` | Worker, CLI | Default `us-east-2` |
 | `PLUMBLINE_REVIEW_LIMIT_USD` | Worker, CLI | Default 0.50 |
 | `PLUMBLINE_REPORTS_DIR` | API, worker, CLI | Where reports are saved; a shared volume in Compose |
+| `PLUMBLINE_REPORTS_BUCKET`, `PLUMBLINE_QUEUE_URL` | API, worker | S3 and SQS on AWS; empty in development |
+| `PLUMBLINE_DAILY_LIMIT_USD`, `PLUMBLINE_VISITOR_DAILY_REVIEWS` | API | Default 5.00 and 3 |
+| `PLUMBLINE_VISITOR_SECRET` | API | Key for the visitor hash |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | Worker, CLI | Tracing of public reviews; optional. The address depends on the account's region |
 | `PLUMBLINE_TEST_DATABASE_URL` | Tests | Server where tests create and drop the `plumbline_test` database |
 
@@ -46,4 +49,4 @@ The worker's token must only have public access, because the worker reviews addr
 
 ## CI
 
-`.github/workflows/ci.yml` runs on pushes to `main` and on pull requests: lint, format, all tests with PostgreSQL, and an image build.
+`.github/workflows/ci.yml` runs on pushes to `main` and on pull requests: lint, format, all tests with PostgreSQL, shell and Terraform checks, and an image build.

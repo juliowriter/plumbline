@@ -4,6 +4,12 @@ Decisions made after the build brief, newest first. They win over the brief.
 
 ---
 
+## 2026-12-24 — Two Terraform parts
+Reports, backups and images are in `infra/base`, which `make down` never touches, so the paid server can be removed and brought back without losing anything.
+
+## 2026-12-24 — SQS carries only the run id
+The table stays the source of truth, so the queue can be lost or deliver twice without harm. Rejected: the whole job in the message, which would split the state between two places.
+
 ## 2026-12-24 — A private working repository and a public copy without keys
 The evaluation gate and the deploys need keys. They live only in `plumbline-dev`; the public repository gets the same commits after every check passes, and has nothing to steal. Rejected: encrypted keys in the public repository. The cost is that visitors can't see the gate run.
 

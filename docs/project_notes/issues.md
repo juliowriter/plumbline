@@ -6,9 +6,9 @@ What is unfinished, and what the owner needs to provide.
 
 ## Owner
 - A license for the public repository
+- `infra/local.env`, approval of the AWS cost, then the DNS record (milestone 4)
 
 ## Before the API is public
-- Rate limit and daily budget
 - A GitHub token with public access only for the worker
 
 ## Known scoring gaps

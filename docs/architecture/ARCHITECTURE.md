@@ -31,8 +31,10 @@ What each module does and how a review moves through the system. Read before add
 | `service.py` | Runs one review: saved report, graph, storage, errors |
 | `github/reader.py` | Validates the address and reads a repository through the API |
 | `store/db.py` | Migrations, run queue and saved reviews |
-| `store/reports.py` | Markdown reports, on disk for now |
-| `web/app.py` | FastAPI routes |
+| `store/intake.py` | Visitor limits and the daily budget |
+| `store/queue.py` | Tells the worker about runs: the table alone, or SQS |
+| `store/reports.py` | Markdown reports, on disk or in S3 |
+| `web/app.py`, `web/templates/` | Public page and JSON API |
 | `worker.py` | Takes runs from the queue |
 | `cli.py` | `plumbline check` and `plumbline review` |
 
@@ -69,15 +71,28 @@ Repository text goes to the model as JSON data under one key, the model has no t
 | Route | Result |
 |---|---|
 | `GET /healthz` | 200 when the database and its tables answer |
-| `POST /api/runs` `{"repo": "..."}` | 202 with `id`; 422 for a bad address |
+| `GET /`, `POST /` | The form; sends the visitor to `/runs/{id}` |
+| `GET /runs/{id}` | The report as a page, which refreshes itself while the review runs |
+| `POST /api/runs` `{"repo": "..."}` | 202 with `id`; 422 for a bad address; 429 past a limit |
 | `GET /api/runs/{id}` | Status, scores, findings, fixes and checks; 404 when unknown or private |
 | `GET /api/runs/{id}/report.md` | The Markdown report |
 
-The API has no rate limit yet, so it must not be exposed to the internet before milestone 4.
+Repository text is escaped by the templates, and the page allows no scripts.
+
+## Limits
+
+`store/intake.py` decides under one lock, per UTC day:
+
+- 3 reviews per visitor. Answers from a saved report don't count, but 20 requests of any kind do.
+- $5 in total. Each waiting or running review counts as $0.50 until its real cost is known.
+- A second request for a repository that is being reviewed joins the open review.
+
+A visitor is a keyed hash of the address and the date (the /64 network for IPv6). The address itself is never stored.
 
 ## Queue
 
-- The `runs` table is the queue. `FOR UPDATE SKIP LOCKED` stops two workers from taking the same row.
+- The `runs` table is the source of truth. On AWS, an SQS message carries only the run's id and is removed after the run is handled; after 3 deliveries it goes to the dead-letter queue. In development the worker reads the table.
+- `FOR UPDATE SKIP LOCKED` stops two workers from taking the same row.
 - A run still `running` after 15 minutes is taken again, up to 3 attempts, then marked `failed`.
 - `RepoError`, `ModelError` and `BudgetExceeded` messages are written for users and stored as they are. For any other error only its type is logged, because the text could hold repository content, and the user sees a general message.
 
@@ -85,8 +100,8 @@ The API has no rate limit yet, so it must not be exposed to the internet before 
 
 Migrations are SQL files in `store/migrations/`, applied in name order under a lock. Never edit one that has been applied; add a new file.
 
-`runs`: `id`, `repo`, `commit_sha`, `status` (`queued`, `running`, `done`, `failed`), `attempts`, `error`, `checks` (JSON), `version`, `private`, `score`, `scores`, `ratings`, `summary`, `fixes`, `usage`, `cost_usd`, `report`, `created_at`, `started_at`, `finished_at`.
+`runs`: `id`, `repo`, `commit_sha`, `status` (`queued`, `running`, `done`, `failed`), `attempts`, `error`, `checks` (JSON), `version`, `private`, `score`, `scores`, `ratings`, `summary`, `fixes`, `usage`, `cost_usd`, `report`, `visitor`, `created_at`, `started_at`, `finished_at`.
 
 `findings`: one row per confirmed finding, with its evidence as JSON.
 
-`chunks`: searchable pieces with a 1024-number embedding and a full-text column. `run_id` is empty for the guides, which are reloaded only when they change. Pieces of private or failed runs are deleted.
+`chunks`: searchable pieces with a 1024-number embedding and a full-text column. `run_id` is empty for the guides, which are reloaded only when they change. Pieces are deleted when their run ends.

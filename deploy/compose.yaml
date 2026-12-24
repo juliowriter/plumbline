@@ -1,0 +1,70 @@
+# Production, on one small server. deploy.sh writes .env next to this file.
+name: plumbline
+
+x-logging: &logging
+  driver: awslogs
+  options: { awslogs-region: us-east-2, awslogs-group: /plumbline, tag: "{{.Name}}/{{.ID}}" }
+
+x-app: &app
+  image: ${IMAGE:?}
+  restart: unless-stopped
+  logging: *logging
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg16-bookworm
+    environment:
+      POSTGRES_USER: plumbline
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck: { test: pg_isready -U plumbline, interval: 3s, retries: 20 }
+    mem_limit: 512m
+    restart: unless-stopped
+    logging: *logging
+
+  api:
+    <<: *app
+    # Only Caddy can reach this port, and it replaces the forwarded address with the real one
+    command: uvicorn plumbline.web.app:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips *
+    environment: &env
+      PLUMBLINE_DATABASE_URL: postgresql://plumbline:${POSTGRES_PASSWORD:?}@db/plumbline
+      PLUMBLINE_REPORTS_BUCKET: ${BUCKET:?}
+      PLUMBLINE_QUEUE_URL: ${QUEUE_URL:?}
+      PLUMBLINE_VISITOR_SECRET: ${VISITOR_SECRET:?}
+    depends_on: { db: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 5s
+      retries: 12
+    mem_limit: 300m
+
+  worker:
+    <<: *app
+    command: python -m plumbline.worker
+    environment:
+      <<: *env
+      PLUMBLINE_GITHUB_TOKEN: ${GITHUB_TOKEN:?}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-}
+    depends_on: { api: { condition: service_healthy } } # the API applies the migrations
+    stop_grace_period: 4m # lets a running review finish
+    mem_limit: 700m
+
+  caddy:
+    image: caddy:2.11.9-alpine
+    environment: { DOMAIN: "${DOMAIN:?}" }
+    ports: ["80:80", "443:443"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
+    mem_limit: 96m
+    restart: unless-stopped
+    logging: *logging
+
+volumes:
+  db:
+  caddy:

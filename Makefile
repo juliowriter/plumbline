@@ -4,7 +4,7 @@ REMOTE ?= set-REMOTE-in-local.mk
 REMOTE_DIR ?= /opt/plumbline
 RUN = ssh $(REMOTE) cd $(REMOTE_DIR) '&&'
 
-.PHONY: check lint test sync remote-up remote-test remote-logs remote-down remote-keys remote-review test-live score eval publish eval-retrieval
+.PHONY: check lint test sync remote-up remote-test remote-logs remote-down remote-keys remote-review test-live score eval publish plan up down deploy eval-retrieval
 
 check: lint test  ## Everything that runs without Docker
 
@@ -41,6 +41,19 @@ remote-review: remote-keys  ## make remote-review REPO=owner/name
 	$(RUN) docker compose exec -T worker plumbline review $(REPO)
 
 JOB = ssh $(REMOTE) cd $(REMOTE_DIR) '&&' docker compose exec -T worker python -m plumbline.evaluation.run
+
+plan:  ## Show what `make up` would change on AWS
+	scripts/infra.sh plan
+
+up:  ## Create the AWS environment; costs money
+	scripts/infra.sh up
+
+down:  ## Remove the site after a last backup; reports and backups stay
+	scripts/infra.sh down
+
+deploy:  ## Deploy this commit from GitHub Actions; refuses unless every check passed
+	scripts/checks-passed.sh
+	gh workflow run Deploy --repo juliowriter/plumbline-dev --ref main
 
 publish:  ## Copy main to the public repository; refuses unless every check passed
 	scripts/publish.sh

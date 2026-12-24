@@ -4,7 +4,7 @@ Scores how ready a GitHub repository is for AI-assisted development, with eviden
 Python 3.12 · FastAPI · PostgreSQL 16 + pgvector · httpx · LangGraph · Claude · Titan embeddings on Bedrock · uv · ruff · pytest. Planned: AWS hosting, Azure AI Search.
 
 - Spec: `docs/repo_readiness_reviewer_build_brief.md`. Decisions made since then win: `docs/project_notes/decisions.md`
-- Status: milestone 3 of 5 (evaluation) done: 85% agreement on held-out repositories. Next: AWS hosting
+- Status: milestone 3 of 5 (evaluation) done: 85% agreement on held-out repositories. Milestone 4 (AWS) is written but not created yet
 
 ## Rules
 - **Never clone or run reviewed code.** Read it through the GitHub API, within the limits in `domain/selection.py`.
@@ -26,6 +26,7 @@ make remote-review REPO=owner/name  # full review there; spends money
 make test-live                      # injection test with the real model; a few cents
 make score                          # hand-score the golden set (the owner does this)
 make eval GROUP=tuning              # compare reviews with the hand scores; spends money
+make deploy                         # deploy this commit to AWS; needs the owner's approval
 make publish                        # copy main to the public repo after all checks pass
 make remote-logs                    # recent logs
 ```
@@ -41,7 +42,7 @@ Navigate `docs/` for detailed context before executing tasks.
 | Scoring | `docs/scoring/` | Every fact check and its 0-4 steps, score caps, evidence types, file selection limits |
 | Evaluation | `docs/evaluation/` | Golden set, hand scoring, agreement, search measurements, regression gate, tracing |
 | Environments | `docs/environments/` | Local setup, container server, memory limits, settings, CI |
-| AWS | `docs/aws/` | AWS account rules (**read before any AWS work**), what was confirmed to work, Region |
+| AWS | `docs/aws/` | AWS account rules (**read before any AWS work**), `make up`/`deploy`/`down`, rollback, backups, cost |
 
 `docs/KNOWLEDGE-BASE-SPEC.md` defines how this knowledge base is organized.
 

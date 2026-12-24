@@ -28,6 +28,17 @@ jobs:
       - run: uv run ruff format --check
       - run: uv run pytest
 
+  infra:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck -S warning scripts/*.sh deploy/*.sh infra/site/server.sh
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: 1.17.3 }
+      - run: terraform fmt -check -recursive infra
+      - run: for part in base site; do terraform -chdir=infra/$part init -backend=false && terraform -chdir=infra/$part validate; done
+
   image:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

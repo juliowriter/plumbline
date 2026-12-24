@@ -16,6 +16,7 @@ FROM python:3.12.16-slim-bookworm AS app
 RUN useradd --system --uid 10001 plumbline && install -d -o plumbline /reports
 WORKDIR /app
 COPY --from=base /app/.venv /app/.venv
+COPY deploy /deploy
 ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1
 USER plumbline
 CMD ["uvicorn", "plumbline.web.app:app", "--host", "0.0.0.0", "--port", "8000"]
